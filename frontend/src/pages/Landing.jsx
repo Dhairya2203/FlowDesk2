@@ -20,8 +20,8 @@ export default function Landing() {
   const clinics = [...new Map(doctors.map((d) => [d.clinic_id, d])).values()];
   const top = [...doctors].sort((a, b) => b.rating - a.rating).slice(0, 3);
   return (<>
-    <section className="sky -mt-[68px] px-4 pb-24 pt-32 text-center">
-      <h1 className="text-4xl font-extrabold leading-tight tracking-tight md:text-6xl">Find <Typewriter /></h1>
+    <section className="sky px-4 pb-24 pt-32 text-center">
+      <h1 className="min-h-[2.5em] text-4xl font-extrabold leading-tight tracking-tight sm:min-h-[1.25em] md:text-5xl lg:text-6xl">Find <Typewriter /></h1>
       <p className="mx-auto mt-4 max-w-xl text-lg text-navy/70">Search doctors by specialty and location, see open times, and book in a minute.</p>
       <form onSubmit={go} className="glass mx-auto mt-8 flex max-w-3xl flex-col gap-2 rounded-3xl p-2 md:flex-row md:rounded-full">
         <div className="flex flex-1 items-center gap-2 px-3"><Search size={18} /><input aria-label="Doctor or specialty" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Doctor name or specialty" className="w-full bg-transparent py-2 outline-none" /></div>

@@ -10,7 +10,7 @@ export default function RegisterClinic() {
   const submit = async (e) => { e.preventDefault(); setBusy(true); setErr('');
     try { await api('/clinics/register', { method: 'POST', body: { clinic: { ...c, facilities: c.facilities.split(',').map((x) => x.trim()).filter(Boolean), photos, lat: Number(c.lat), lng: Number(c.lng) }, owner: o, verification: { licenceNo: lic, document: docFile || undefined } } });
       await refresh(); nav('/clinic'); } catch (x) { setErr(x.message); } finally { setBusy(false); } };
-  return (<form onSubmit={submit} className="mx-auto max-w-3xl space-y-6 px-4 py-10">
+  return (<form onSubmit={submit} className="mx-3 my-8 max-w-3xl space-y-6 rounded-3xl bg-white/80 p-6 shadow-sm backdrop-blur sm:mx-auto sm:p-8">
     <div><h1 className="text-3xl font-extrabold">Register your clinic</h1><p className="text-navy/70">You can log in right away. Your clinic becomes public after an administrator approves it.</p></div>
     <section className="space-y-3"><h2 className="text-lg font-bold">Clinic details</h2><div className="grid gap-3 sm:grid-cols-2">
       <Field label="Clinic name" required value={c.name} onChange={set('name')} /><Field label="Healthcare category" required value={c.category} onChange={set('category')} />

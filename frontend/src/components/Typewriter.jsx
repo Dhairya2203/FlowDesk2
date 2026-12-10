@@ -10,5 +10,5 @@ export default function Typewriter() {
     else { setDel(false); setI((i + 1) % PHRASES.length); }
     return () => clearTimeout(t);
   }, [n, del, i]);
-  return <span className="inline-block min-w-[11ch] text-left text-flow-blue cursor" aria-label={PHRASES[i]}>{PHRASES[i].slice(0, n)}</span>;
+  return <span className="text-flow-blue cursor" aria-label={PHRASES[i]}>{PHRASES[i].slice(0, n)}</span>;
 }
