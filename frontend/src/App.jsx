@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
 import Navbar from './components/Navbar.jsx'; import Footer from './components/Footer.jsx'; import AIAssistant from './components/AIAssistant.jsx'; import AuthModal from './components/AuthModal.jsx';
 import Landing from './pages/Landing.jsx'; import Search from './pages/Search.jsx'; import DoctorProfile from './pages/DoctorProfile.jsx'; import Info from './pages/Info.jsx';
 import { Login, Register } from './pages/AuthPages.jsx'; import Dashboard from './pages/Dashboard.jsx'; import RegisterClinic from './pages/RegisterClinic.jsx';
@@ -6,7 +7,13 @@ import ClinicDashboard from './pages/ClinicDashboard.jsx'; import AdminDashboard
 const Guard = ({ role, children }) => { const { user, loading } = useAuth(); if (loading) return null; return user?.role === role ? children : <Navigate to={role === 'clinic' ? '/clinic-login' : '/login'} />; };
 const AUTH = { '/login': <Login />, '/register': <Register />, '/clinic-login': <Login clinic />, '/register-clinic': <RegisterClinic /> };
 export default function App() {
-  const location = useLocation(); const popup = AUTH[location.pathname];
+  const location = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
+  const popup = AUTH[location.pathname];
   // While a popup is open, keep rendering the page it was opened from (or home) underneath.
   const page = popup ? (location.state?.bg || { pathname: '/' }) : location;
   return (<><Navbar /><main className={`min-h-[70vh] ${page.pathname === '/' ? '' : 'pt-24'}`}><Routes location={page}>
