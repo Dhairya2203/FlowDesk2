@@ -9,11 +9,11 @@ export default function App() {
   const location = useLocation(); const popup = AUTH[location.pathname];
   // While a popup is open, keep rendering the page it was opened from (or home) underneath.
   const page = popup ? (location.state?.bg || { pathname: '/' }) : location;
-  return (<><div className="relative"><Navbar /><main className={`min-h-[70vh] ${page.pathname === '/' ? '' : 'pt-24'}`}><Routes location={page}>
+  return (<><Navbar /><main className={`min-h-[70vh] ${page.pathname === '/' ? '' : 'pt-24'}`}><Routes location={page}>
     <Route path="/" element={<Landing />} /><Route path="/search" element={<Search />} /><Route path="/doctors/:id" element={<DoctorProfile />} />
     <Route path="/dashboard" element={<Guard role="patient"><Dashboard /></Guard>} />
     <Route path="/clinic" element={<Guard role="clinic"><ClinicDashboard /></Guard>} />
     <Route path="/admin" element={<Guard role="admin"><AdminDashboard /></Guard>} />
     <Route path="/info/:slug" element={<Info />} /><Route path="*" element={<Navigate to="/" />} />
-  </Routes></main></div><Footer /><AIAssistant />{popup && <AuthModal>{popup}</AuthModal>}</>);
+  </Routes></main><Footer /><AIAssistant />{popup && <AuthModal>{popup}</AuthModal>}</>);
 }
