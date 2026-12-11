@@ -29,7 +29,7 @@ function ContactPage() {
 
       </section>
 
-      <section className="mx-auto -mt-7 max-w-5xl px-4 pb-16 sm:pb-20">
+      <section className="mx-auto -mt-9 max-w-5xl px-4 pb-16 sm:pb-20">
         <div className="grid gap-4 sm:grid-cols-2">
           {teamMembers.map((member, index) => (
             <article
