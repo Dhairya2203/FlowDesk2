@@ -30,7 +30,7 @@ export default function Footer() {
               key={to}
               to={to}
               state={to === '/register-clinic' ? { bg: loc } : undefined}
-              className="hover:text-flow-blue"
+              className="w-fit justify-self-start hover:text-flow-blue"
               onClick={(e) => {
                 if (to === '/info/contact' && loc.pathname === '/info/contact') {
                   e.preventDefault();
