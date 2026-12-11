@@ -14,17 +14,23 @@ function ContactPage() {
   return (
     <div className="sky min-h-[70vh]">
       <section className="px-4 pb-14 pt-14 text-center sm:pb-20 sm:pt-20">
-        <div className="mx-auto max-w-3xl">
-          <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/65 px-4 py-2 text-sm font-bold text-flow-blue shadow-sm backdrop-blur">
-            <Users size={16} /> Meet {teamName}
-          </div>
-          <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-navy sm:text-5xl">
-            Built with <BuiltWithTypewriter />
-          </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-navy/70 sm:text-lg">
-            {teamIntro}
-          </p>
-        </div>
+        
+<section className="px-4 pb-14 pt-14 text-center sm:pb-20 sm:pt-20">
+  <div className="mx-auto max-w-3xl">
+    <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-navy sm:text-5xl">
+      Built with <BuiltWithTypewriter />
+    </h1>
+
+    <p className="mt-4 text-sm font-bold text-flow-blue">
+      Meet Fab4
+    </p>
+
+    <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-navy/70 sm:text-lg">
+      {teamIntro}
+    </p>
+  </div>
+</section>
+
       </section>
 
       <section className="mx-auto -mt-5 max-w-5xl px-4 pb-16 sm:pb-20">
