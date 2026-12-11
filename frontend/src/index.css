@@ -23,3 +23,60 @@ body { @apply font-sans text-navy bg-white antialiased; }
 .mirror::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
   background: linear-gradient(135deg, rgba(255,255,255,1), rgba(255,255,255,.15) 35%, rgba(255,255,255,.15) 65%, rgba(255,255,255,.95));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+
+
+/* Slim, rounded scrollbar for the register-clinic glass modal */
+.clinic-register-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(25, 61, 96, .42) transparent;
+  overscroll-behavior: contain;
+}
+.clinic-register-scroll::-webkit-scrollbar { width: 9px; }
+.clinic-register-scroll::-webkit-scrollbar-track { background: transparent; margin-block: 14px; }
+.clinic-register-scroll::-webkit-scrollbar-thumb {
+  background: rgba(25, 61, 96, .38); border: 2px solid transparent;
+  background-clip: padding-box; border-radius: 999px; min-height: 42px;
+}
+.clinic-register-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(25, 61, 96, .58); border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+
+/* Auth modal motion: gentle entrance and fluid route-to-route transitions. */
+.auth-modal-backdrop {
+  animation: auth-backdrop-in 260ms ease-out both;
+}
+.auth-modal-panel {
+  transform-origin: center;
+  animation: auth-panel-in 420ms cubic-bezier(.2, .8, .2, 1) both;
+  transition: max-width 420ms cubic-bezier(.22, 1, .36, 1), border-radius 300ms ease;
+  will-change: transform, opacity;
+}
+.auth-view-transition {
+  animation: auth-view-in 340ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@keyframes auth-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes auth-panel-in {
+  from { opacity: 0; transform: translateY(14px) scale(.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes auth-view-in {
+  from { opacity: 0; transform: translateY(9px); filter: blur(2px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-modal-backdrop,
+  .auth-modal-panel,
+  .auth-view-transition {
+    animation: none !important;
+    transition: none !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
