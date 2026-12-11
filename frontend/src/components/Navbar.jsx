@@ -9,12 +9,25 @@ const HOME = {
   admin: ['/admin', 'Admin']
 };
 
+const AUTH_POPUPS = new Set([
+  '/login',
+  '/register',
+  '/clinic-login',
+  '/register-clinic'
+]);
+
 export default function Navbar() {
   const { user, logout } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
   const home = user && HOME[user.role];
-  const isHome = loc.pathname === '/';
+
+  // Use the underlying page when an authentication popup is open.
+  const displayLocation = AUTH_POPUPS.has(loc.pathname)
+    ? (loc.state?.bg || { pathname: '/' })
+    : loc;
+
+  const isHome = displayLocation.pathname === '/';
 
   const handleHomeClick = (e) => {
     if (isHome) {
@@ -39,32 +52,35 @@ export default function Navbar() {
           >
             <span className="relative inline-grid items-center">
 
+              {/* FlowDesk logo */}
               <span
-                className={`col-start-1 row-start-1 transition-all duration-300 ease-in-out ${
+                className={`col-start-1 row-start-1 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   isHome
-                    ? 'translate-y-0 opacity-100'
-                    : '-translate-y-1 opacity-0 pointer-events-none'
+                    ? 'scale-100 opacity-100'
+                    : 'scale-[0.97] opacity-0 pointer-events-none'
                 }`}
               >
                 <Logo compact />
               </span>
 
+              {/* Home indicator */}
               <span
-                className={`col-start-1 row-start-1 inline-flex items-center gap-2 transition-all duration-300 ease-in-out ${
+                className={`col-start-1 row-start-1 inline-flex items-center gap-2 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   isHome
-                    ? 'translate-y-1 opacity-0 pointer-events-none'
-                    : 'translate-y-0 opacity-100'
+                    ? 'scale-[0.97] opacity-0 pointer-events-none'
+                    : 'scale-100 opacity-100'
                 }`}
               >
                 <img
-                  src="/icon-32.png"
+                  src="/logo-emblem-bluehut.png"
                   alt=""
                   aria-hidden="true"
                   className="h-[34px] w-[34px] shrink-0 object-contain"
                 />
+
                 <span className="text-lg font-bold text-navy">
-  		    Home
-		</span>
+                  Home
+                </span>
               </span>
 
             </span>
