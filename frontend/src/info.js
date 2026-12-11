@@ -2,7 +2,7 @@
 export const teamName = 'Fab4';
 
 export const teamIntro =
-  'we are the team behind FlowDesk — bringing ideas together to make everyday healthcare discovery and clinic workflows simpler.';
+  'the team behind FlowDesk — bringing ideas together to make everyday healthcare discovery and clinic workflows simpler.';
 
 export const teamMembers = [
   {
