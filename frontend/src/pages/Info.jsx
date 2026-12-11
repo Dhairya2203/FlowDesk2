@@ -21,12 +21,8 @@ function ContactPage() {
       Built with <BuiltWithTypewriter />
     </h1>
 
-    <p className="mt-4 text-sm font-bold text-flow-blue">
-      Meet Fab4
-    </p>
-
     <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-navy/70 sm:text-lg">
-      {teamIntro}
+  Meet Fab4, {teamIntro}
     </p>
   </div>
 </section>
