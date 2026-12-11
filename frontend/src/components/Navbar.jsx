@@ -60,11 +60,11 @@ export default function Navbar() {
                   src="/icon-32.png"
                   alt=""
                   aria-hidden="true"
-                  className="h-7 w-7 shrink-0 object-contain"
+                  className="h-[34px] w-[34px] shrink-0 object-contain"
                 />
-                <span className="font-semibold text-navy">
-                  Home
-                </span>
+                <span className="text-lg font-bold text-navy">
+  		    Home
+		</span>
               </span>
 
             </span>
