@@ -53,11 +53,11 @@ export default function MapView({
       const m = L.circleMarker(
         [Number(d.lat), Number(d.lng)],
         {
-          radius: 9,
-          color: '#2F6BFF',
-          fillColor: '#17B8E8',
-          fillOpacity: 0.9,
-          weight: 2,
+           radius: 8,
+           color: '#FFFFFF',
+  	   fillColor: '#17B8E8',
+           fillOpacity: 1,
+           weight: 3,
         }
       ).addTo(layer.current);
 
@@ -90,7 +90,7 @@ export default function MapView({
 
   // Reset all markers first
   Object.values(markers.current).forEach((m) => {
-    m.setStyle({ radius: 9, fillColor: '#17B8E8' });
+    m.setStyle({radius: 8,color: '#FFFFFF',fillColor: '#17B8E8',weight: 3,});
     m.closePopup();
   });
 
@@ -103,7 +103,7 @@ export default function MapView({
   const m = markers.current[d.clinic_id];
 
   if (m) {
-    m.setStyle({ radius: 14, fillColor: '#2F6BFF' });
+    m.setStyle({radius: 13,color: '#FFFFFF',fillColor: '#2F6BFF',weight: 4,});
     m.openPopup();
     map.current.panTo(m.getLatLng());
   }
@@ -121,15 +121,26 @@ export default function MapView({
 
     const position = [userLocation.lat, userLocation.lng];
 
-    userMarker.current = L.circleMarker(position, {
-      radius: 8,
-      color: '#0B2545',
-      fillColor: '#2F6BFF',
-      fillOpacity: 1,
-      weight: 3,
-    })
-      .addTo(map.current)
-      .bindPopup('Your current location');
+    const outerRing = L.circleMarker(position, {
+  radius: 17,
+  color: '#2F6BFF',
+  fillColor: '#2F6BFF',
+  fillOpacity: 0.12,
+  weight: 1.5,
+  opacity: 0.45,
+});
+
+const innerDot = L.circleMarker(position, {
+  radius: 8,
+  color: '#FFFFFF',
+  fillColor: '#2F6BFF',
+  fillOpacity: 1,
+  weight: 3,
+});
+
+userMarker.current = L.featureGroup([outerRing, innerDot])
+  .addTo(map.current)
+  .bindPopup('Your current location');
 
     map.current.setView(position, 12);
   }, [userLocation]);
@@ -191,11 +202,33 @@ export default function MapView({
 
         if (!map.current || !routeLayer.current) return;
 
-        const line = L.polyline(coordinates, {
-          color: '#2F6BFF',
-          weight: 5,
-          opacity: 0.85,
-        }).addTo(routeLayer.current);
+        L.polyline(coordinates, {
+  color: '#FFFFFF',
+  weight: 9,
+  opacity: 0.9,
+}).addTo(routeLayer.current);
+
+const line = L.polyline(coordinates, {
+  color: '#2F6BFF',
+  weight: 5,
+  opacity: 1,
+}).addTo(routeLayer.current);
+
+L.circleMarker(coordinates[0], {
+  radius: 7,
+  color: '#FFFFFF',
+  fillColor: '#16A34A',
+  fillOpacity: 1,
+  weight: 3,
+}).addTo(routeLayer.current).bindPopup('Your starting location');
+
+L.circleMarker(coordinates[coordinates.length - 1], {
+  radius: 7,
+  color: '#FFFFFF',
+  fillColor: '#EF4444',
+  fillOpacity: 1,
+  weight: 3,
+}).addTo(routeLayer.current).bindPopup('Destination clinic');
 
         map.current.fitBounds(line.getBounds(), {
           padding: [45, 45],
@@ -230,5 +263,10 @@ export default function MapView({
     onRouteStatus,
   ]);
 
-  return <div ref={el} className={className} />;
+  return (
+  <div
+    ref={el}
+    className={`flowdesk-map ${className}`}
+  />
+);
 }

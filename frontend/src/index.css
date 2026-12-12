@@ -80,3 +80,37 @@ body { @apply font-sans text-navy bg-white antialiased; }
     transform: none !important;
   }
 }
+/* Polished Leaflet map zoom controls */
+.flowdesk-map .leaflet-control-zoom {
+  border: none !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+  box-shadow: 0 3px 14px rgba(11, 37, 69, 0.16) !important;
+  margin: 16px !important;
+}
+
+.flowdesk-map .leaflet-control-zoom a {
+  width: 38px !important;
+  height: 38px !important;
+  line-height: 38px !important;
+  background: #ffffff !important;
+  color: #193D60 !important;
+  border: none !important;
+  font-size: 21px !important;
+  font-weight: 600 !important;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+.flowdesk-map .leaflet-control-zoom a + a {
+  border-top: 1px solid #E8EEF5 !important;
+}
+
+.flowdesk-map .leaflet-control-zoom a:hover {
+  background: #2F6BFF !important;
+  color: #ffffff !important;
+}
+
+.flowdesk-map .leaflet-control-zoom a:focus-visible {
+  outline: 2px solid #2F6BFF !important;
+  outline-offset: -3px;
+}
