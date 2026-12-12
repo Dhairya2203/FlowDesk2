@@ -7,11 +7,14 @@ export default function MapView({
   selectedId,
   onSelect,
   userLocation,
+  routeTarget,
+  onRouteStatus,
   className = 'h-full w-full',
 }) {
   const el = useRef();
   const map = useRef();
   const layer = useRef();
+  const routeLayer = useRef();
   const markers = useRef({});
   const userMarker = useRef(null);
 
@@ -24,6 +27,7 @@ export default function MapView({
     }).addTo(map.current);
 
     layer.current = L.layerGroup().addTo(map.current);
+    routeLayer.current = L.layerGroup().addTo(map.current);
 
     return () => map.current.remove();
   }, []);
@@ -73,30 +77,37 @@ export default function MapView({
       .map((d) => [Number(d.lat), Number(d.lng)]);
 
     if (pts.length > 1) {
-      map.current.fitBounds(L.latLngBounds(pts), { padding: [30, 30] });
+      map.current.fitBounds(L.latLngBounds(pts), {
+        padding: [30, 30],
+      });
     } else if (pts.length === 1) {
       map.current.setView(pts[0], 13);
     }
   }, [doctors]);
 
   useEffect(() => {
-    if (!map.current) return;
+  if (!map.current) return;
 
-    const d = doctors.find((x) => x.id === selectedId);
-    if (!d) return;
+  // Reset all markers first
+  Object.values(markers.current).forEach((m) => {
+    m.setStyle({ radius: 9, fillColor: '#17B8E8' });
+    m.closePopup();
+  });
 
-    Object.values(markers.current).forEach((m) => {
-      m.setStyle({ radius: 9, fillColor: '#17B8E8' });
-    });
+  // Stop here if no doctor is selected
+  if (selectedId == null) return;
 
-    const m = markers.current[d.clinic_id];
+  const d = doctors.find((x) => x.id === selectedId);
+  if (!d) return;
 
-    if (m) {
-      m.setStyle({ radius: 14, fillColor: '#2F6BFF' });
-      m.openPopup();
-      map.current.panTo(m.getLatLng());
-    }
-  }, [selectedId, doctors]);
+  const m = markers.current[d.clinic_id];
+
+  if (m) {
+    m.setStyle({ radius: 14, fillColor: '#2F6BFF' });
+    m.openPopup();
+    map.current.panTo(m.getLatLng());
+  }
+}, [selectedId, doctors]);
 
   useEffect(() => {
     if (!map.current) return;
@@ -122,6 +133,102 @@ export default function MapView({
 
     map.current.setView(position, 12);
   }, [userLocation]);
+
+  useEffect(() => {
+    if (!map.current || !routeLayer.current) return;
+
+    routeLayer.current.clearLayers();
+
+    if (
+      !routeTarget ||
+      !userLocation ||
+      routeTarget.lat == null ||
+      routeTarget.lng == null
+    ) return;
+
+    const startLat = Number(userLocation.lat);
+    const startLng = Number(userLocation.lng);
+    const endLat = Number(routeTarget.lat);
+    const endLng = Number(routeTarget.lng);
+
+    if (
+      ![startLat, startLng, endLat, endLng].every(Number.isFinite)
+    ) {
+      onRouteStatus?.('Invalid location coordinates.');
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const fetchRoute = async () => {
+      onRouteStatus?.('Finding the driving route...');
+
+      try {
+        const url =
+          `https://router.project-osrm.org/route/v1/driving/` +
+          `${startLng},${startLat};${endLng},${endLat}` +
+          `?overview=full&geometries=geojson`;
+
+        const response = await fetch(url, {
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error('Route service unavailable.');
+        }
+
+        const data = await response.json();
+
+        if (!data.routes || !data.routes.length) {
+          throw new Error('No driving route found.');
+        }
+
+        const route = data.routes[0];
+
+        const coordinates = route.geometry.coordinates.map(
+          ([lng, lat]) => [lat, lng]
+        );
+
+        if (!map.current || !routeLayer.current) return;
+
+        const line = L.polyline(coordinates, {
+          color: '#2F6BFF',
+          weight: 5,
+          opacity: 0.85,
+        }).addTo(routeLayer.current);
+
+        map.current.fitBounds(line.getBounds(), {
+          padding: [45, 45],
+        });
+
+        const distance = (route.distance / 1000).toFixed(1);
+        const duration = Math.round(route.duration / 60);
+
+        onRouteStatus?.(
+          `Driving route: ${distance} km · Approximately ${duration} minutes`
+        );
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+
+        onRouteStatus?.(
+          error.message || 'Unable to find a route. Please try again.'
+        );
+      }
+    };
+
+    fetchRoute();
+
+    return () => {
+      controller.abort();
+      routeLayer.current?.clearLayers();
+    };
+  }, [
+    routeTarget?.lat,
+    routeTarget?.lng,
+    userLocation?.lat,
+    userLocation?.lng,
+    onRouteStatus,
+  ]);
 
   return <div ref={el} className={className} />;
 }

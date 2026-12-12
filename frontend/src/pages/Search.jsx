@@ -36,6 +36,9 @@ export default function Search() {
   const [locationStatus, setLocationStatus] = useState('idle');
   const [locationError, setLocationError] = useState('');
 
+  const [showRoute, setShowRoute] = useState(false);
+  const [routeStatus, setRouteStatus] = useState('');
+
   useEffect(() => {
     api('/doctors/specialties').then(setSpecs).catch(() => {});
   }, []);
@@ -76,7 +79,9 @@ export default function Search() {
         setLocationStatus('idle');
 
         if (error.code === error.PERMISSION_DENIED) {
-          setLocationError('Location permission was denied. Please allow location access in your browser.');
+          setLocationError(
+            'Location permission was denied. Please allow location access in your browser.'
+          );
         } else if (error.code === error.TIMEOUT) {
           setLocationError('Location request timed out. Please try again.');
         } else {
@@ -123,6 +128,21 @@ export default function Search() {
         return a.distanceKm - b.distanceKm;
       });
   }, [list, userLocation]);
+
+  const selectedDoctor = displayList?.find((d) => d.id === sel);
+
+  const handleSelectDoctor = (doctor) => {
+  if (sel === doctor.id) {
+    setSel(null);
+    setShowRoute(false);
+    setRouteStatus('');
+    return;
+  }
+
+  setSel(doctor.id);
+  setShowRoute(false);
+  setRouteStatus('');
+};
 
   return (
     <div className="mx-auto grid max-w-7xl gap-4 px-4 py-6 lg:grid-cols-[1fr_minmax(0,1fr)]">
@@ -211,7 +231,8 @@ export default function Search() {
         <div className="mt-4 space-y-3">
           {err && <p role="alert" className="text-red-600">{err}</p>}
 
-          {displayList === null && !err &&
+          {displayList === null &&
+            !err &&
             [1, 2, 3].map((n) => (
               <div
                 key={n}
@@ -230,7 +251,7 @@ export default function Search() {
               key={d.id}
               d={d}
               active={sel === d.id}
-              onSelect={(x) => setSel(x.id)}
+              onSelect={handleSelectDoctor}
               onBook={setBook}
             />
           ))}
@@ -241,8 +262,10 @@ export default function Search() {
         <MapView
           doctors={displayList || []}
           selectedId={sel}
-          onSelect={(x) => setSel(x.id)}
+          onSelect={handleSelectDoctor}
           userLocation={userLocation}
+          routeTarget={showRoute ? selectedDoctor : null}
+          onRouteStatus={setRouteStatus}
         />
 
         <button
@@ -257,6 +280,28 @@ export default function Search() {
               ? 'Update location'
               : 'Use my location'}
         </button>
+
+        <button
+          className="btn-primary absolute right-3 top-14 z-[500] !py-1.5 text-sm"
+          onClick={() => {
+            setShowRoute(true);
+            setRouteStatus('');
+          }}
+          disabled={
+            !userLocation ||
+            !selectedDoctor ||
+            selectedDoctor.lat == null ||
+            selectedDoctor.lng == null
+          }
+        >
+          Show Route
+        </button>
+
+        {routeStatus && (
+          <p className="absolute bottom-3 left-3 right-3 z-[500] rounded-xl bg-white/95 p-3 text-sm shadow-md">
+            {routeStatus}
+          </p>
+        )}
       </div>
 
       {book && (
