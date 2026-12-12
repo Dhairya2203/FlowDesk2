@@ -31,10 +31,16 @@ export default function App() {
     : location;
 
   return (
-    <>
-      <Navbar />
+  <div
+    className={
+      page.pathname === '/search'
+        ? 'min-h-screen bg-gradient-to-b from-sky-50 via-white to-white'
+        : ''
+    }
+  >
+    <Navbar />
 
-      <main className={`min-h-[70vh] ${page.pathname === '/' || page.pathname === '/info/contact' ? '' : 'pt-24'}`}>
+    <main className={`min-h-[70vh] ${page.pathname === '/' || page.pathname === '/info/contact' ? '' : 'pt-24'}`}>
         <Routes location={page}>
           <Route path="/" element={<Landing />} />
           <Route path="/search" element={<Search />} />
@@ -51,6 +57,6 @@ export default function App() {
       <AIAssistant />
 
       {popup && <AuthModal>{popup}</AuthModal>}
-    </>
+    </div>
   );
 }
