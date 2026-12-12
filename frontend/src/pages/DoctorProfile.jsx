@@ -497,15 +497,16 @@ export default function DoctorProfile() {
             </div>
 
             {d.lat != null && d.lng != null ? (
-              <div className="relative h-72 overflow-hidden rounded-2xl border border-navy/10">
+              <div className="doctor-profile-map relative h-72 overflow-hidden rounded-2xl border border-navy/10">
                 <MapView
-                  doctors={[d]}
-                  selectedId={d.id}
-                  userLocation={userLocation}
-                  routeTarget={showRoute ? d : null}
-                  onRouteStatus={setRouteStatus}
-                  className="h-full w-full"
-                />
+                   doctors={[d]}
+                   selectedId={d.id}
+                   userLocation={userLocation}
+                   routeTarget={showRoute ? d : null}
+                   onRouteStatus={setRouteStatus}
+                   showZoomControls={false}
+                   className="h-full w-full"
+                 />
 
                 <button
                   type="button"

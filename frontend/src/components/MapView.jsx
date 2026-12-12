@@ -9,6 +9,7 @@ export default function MapView({
   userLocation,
   routeTarget,
   onRouteStatus,
+  showZoomControls = true,
   className = 'h-full w-full',
 }) {
   const el = useRef();
@@ -19,7 +20,10 @@ export default function MapView({
   const userMarker = useRef(null);
 
   useEffect(() => {
-    map.current = L.map(el.current).setView([23.03, 72.57], 10);
+    map.current = L.map(el.current, {
+  zoomControl: showZoomControls,
+  scrollWheelZoom: true,
+}).setView([23.03, 72.57], 10);
 
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap contributors',

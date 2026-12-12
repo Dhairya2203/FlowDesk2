@@ -154,3 +154,9 @@ body { @apply font-sans text-navy bg-white antialiased; }
   font-size: 10px;
   font-weight: 700;
 }
+
+/* Keep doctor profile map controls below the navbar */
+.doctor-profile-map .leaflet-top,
+.doctor-profile-map .leaflet-bottom {
+  z-index: 20 !important;
+}
