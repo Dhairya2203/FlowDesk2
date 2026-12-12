@@ -39,6 +39,8 @@ export default function Search() {
   const [showRoute, setShowRoute] = useState(false);
   const [routeStatus, setRouteStatus] = useState('');
 
+  const [distanceFilter, setDistanceFilter] = useState('');
+
   useEffect(() => {
     api('/doctors/specialties').then(setSpecs).catch(() => {});
   }, []);
@@ -101,8 +103,8 @@ export default function Search() {
 
     if (!userLocation) return list;
 
-    return list
-      .map((doctor, index) => {
+    const sortedDoctors = list
+      .map((doctor) => {
         const hasCoordinates =
           Number.isFinite(Number(doctor.lat)) &&
           Number.isFinite(Number(doctor.lng)) &&
@@ -119,7 +121,6 @@ export default function Search() {
                 Number(doctor.lng)
               )
             : null,
-          originalIndex: index,
         };
       })
       .sort((a, b) => {
@@ -127,22 +128,30 @@ export default function Search() {
         if (b.distanceKm === null) return -1;
         return a.distanceKm - b.distanceKm;
       });
-  }, [list, userLocation]);
+
+    if (!distanceFilter) return sortedDoctors;
+
+    return sortedDoctors.filter(
+      (doctor) =>
+        doctor.distanceKm !== null &&
+        doctor.distanceKm <= Number(distanceFilter)
+    );
+  }, [list, userLocation, distanceFilter]);
 
   const selectedDoctor = displayList?.find((d) => d.id === sel);
 
   const handleSelectDoctor = (doctor) => {
-  if (sel === doctor.id) {
-    setSel(null);
+    if (sel === doctor.id) {
+      setSel(null);
+      setShowRoute(false);
+      setRouteStatus('');
+      return;
+    }
+
+    setSel(doctor.id);
     setShowRoute(false);
     setRouteStatus('');
-    return;
-  }
-
-  setSel(doctor.id);
-  setShowRoute(false);
-  setRouteStatus('');
-};
+  };
 
   return (
     <div className="mx-auto grid max-w-7xl gap-4 px-4 py-6 lg:grid-cols-[1fr_minmax(0,1fr)]">
@@ -204,6 +213,19 @@ export default function Search() {
             <option value="5">5+ years</option>
             <option value="10">10+ years</option>
           </select>
+
+          <select
+            className="input"
+            value={distanceFilter}
+            onChange={(e) => setDistanceFilter(e.target.value)}
+            disabled={!userLocation}
+          >
+            <option value="">Any distance</option>
+            <option value="2">Within 2 km</option>
+            <option value="5">Within 5 km</option>
+            <option value="10">Within 10 km</option>
+            <option value="25">Within 25 km</option>
+          </select>
         </div>
 
         <label className="mt-3 flex w-fit cursor-pointer items-center gap-2 text-sm">
@@ -218,7 +240,9 @@ export default function Search() {
         {userLocation && (
           <p className="mt-3 text-sm text-flow-blue">
             <LocateFixed size={14} className="mr-1 inline" />
-            Showing doctors sorted by distance from your location.
+            {distanceFilter
+              ? `Showing doctors within ${distanceFilter} km of your location.`
+              : 'Showing doctors sorted by distance from your location.'}
           </p>
         )}
 
@@ -242,7 +266,9 @@ export default function Search() {
 
           {displayList?.length === 0 && (
             <p className="rounded-2xl bg-slate-50 p-6 text-center">
-              No doctors match these filters. Try removing one.
+              {distanceFilter
+                ? `No doctors found within ${distanceFilter} km. Try increasing the distance.`
+                : 'No doctors match these filters. Try removing one.'}
             </p>
           )}
 
