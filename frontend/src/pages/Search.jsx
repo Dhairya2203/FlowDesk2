@@ -85,7 +85,15 @@ export default function Search() {
     setShowRoute(false);
     setRouteStatus('');
   };
+  const removeFilter = (key) => {
+     if (key === 'distance') {
+        setDistanceFilter('');
+        return;
+     }
 
+     set(key, '');
+  };
+ 
   const findMyLocation = () => {
     if (!navigator.geolocation) {
       setLocationError('Your browser does not support location detection.');
@@ -197,6 +205,40 @@ export default function Search() {
     setShowRoute(false);
     setRouteStatus('');
   };
+  const activeFilters = [
+  sp.get('q') && {
+    key: 'q',
+    label: sp.get('q'),
+  },
+  sp.get('location') && {
+    key: 'location',
+    label: sp.get('location'),
+  },
+  sp.get('specialty') && {
+    key: 'specialty',
+    label: sp.get('specialty'),
+  },
+  sp.get('minRating') && {
+    key: 'minRating',
+    label: `${sp.get('minRating')}+ stars`,
+  },
+  sp.get('maxFee') && {
+    key: 'maxFee',
+    label: `Up to ₹${sp.get('maxFee')}`,
+  },
+  sp.get('minExp') && {
+    key: 'minExp',
+    label: `${sp.get('minExp')}+ years experience`,
+  },
+  sp.get('verified') === 'true' && {
+    key: 'verified',
+    label: 'Verified only',
+  },
+  distanceFilter && {
+    key: 'distance',
+    label: `Within ${distanceFilter} km`,
+  },
+].filter(Boolean);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-white">
@@ -360,6 +402,25 @@ export default function Search() {
             </p>
           )}
         </section>
+	{activeFilters.length > 0 && (
+  <div className="mb-5 flex flex-wrap items-center gap-2">
+    <span className="mr-1 text-sm font-semibold text-navy/60">
+      Active filters:
+    </span>
+
+    {activeFilters.map((filter) => (
+      <button
+        key={filter.key}
+        type="button"
+        onClick={() => removeFilter(filter.key)}
+        className="inline-flex items-center gap-2 rounded-full border border-flow-blue/20 bg-white/80 px-3 py-1.5 text-xs font-semibold text-flow-blue shadow-sm transition hover:border-flow-blue hover:bg-flow-blue hover:text-white"
+      >
+        {filter.label}
+        <span className="text-sm leading-none">×</span>
+      </button>
+    ))}
+  </div>
+)}
 
         <div className="grid items-start gap-6 lg:grid-cols-[1fr_minmax(0,1fr)]">
           <section>
