@@ -114,3 +114,43 @@ body { @apply font-sans text-navy bg-white antialiased; }
   outline: 2px solid #2F6BFF !important;
   outline-offset: -3px;
 }
+
+/* FlowDesk clinic map popups */
+.flowdesk-map .leaflet-popup-content-wrapper {
+  border-radius: 14px;
+  padding: 4px;
+  box-shadow: 0 8px 28px rgba(11, 37, 69, 0.16);
+}
+
+.flowdesk-map .leaflet-popup-content {
+  margin: 12px 14px;
+  min-width: 170px;
+}
+
+.flowdesk-map .leaflet-popup-tip {
+  box-shadow: none;
+}
+
+.flowdesk-popup-title {
+  color: #193D60;
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.flowdesk-popup-address {
+  color: #64748B;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.flowdesk-popup-tag {
+  display: inline-block;
+  margin-top: 9px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #EFF6FF;
+  color: #2F6BFF;
+  font-size: 10px;
+  font-weight: 700;
+}
