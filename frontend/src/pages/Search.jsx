@@ -16,7 +16,7 @@ export default function Search() {
         <select className="input" value={sp.get('maxFee') || ''} onChange={(e) => set('maxFee', e.target.value)}><option value="">Any fee</option><option value="500">Up to ₹500</option><option value="800">Up to ₹800</option></select>
         <select className="input" value={sp.get('minExp') || ''} onChange={(e) => set('minExp', e.target.value)}><option value="">Any experience</option><option value="5">5+ years</option><option value="10">10+ years</option></select>
       </div>
-      <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={sp.get('verified') === 'true'} onChange={(e) => set('verified', e.target.checked ? 'true' : '')} />Verified doctors only</label>
+      <label className="mt-3 flex w-fit cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={sp.get('verified') === 'true'} onChange={(e) => set('verified', e.target.checked ? 'true' : '')} />Verified doctors only</label>
       <div className="mt-4 space-y-3">
         {err && <p role="alert" className="text-red-600">{err}</p>}
         {list === null && !err && [1, 2, 3].map((n) => <div key={n} className="h-32 animate-pulse rounded-2xl bg-slate-100" />)}
