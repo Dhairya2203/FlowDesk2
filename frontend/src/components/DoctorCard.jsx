@@ -2,7 +2,13 @@
 import { Link } from 'react-router-dom';
 import { Star, BadgeCheck, MapPin } from 'lucide-react';
 
-export default function DoctorCard({ d, active, onSelect, onBook }) {
+export default function DoctorCard({
+  d,
+  active,
+  onSelect,
+  onBook,
+  profileState,
+}) {
   return (
     <article
       id={`doctor-card-${d.id}`}
@@ -63,12 +69,23 @@ export default function DoctorCard({ d, active, onSelect, onBook }) {
 
         <div className="flex gap-2">
           <Link
-            to={`/doctors/${d.id}`}
-            className="btn-ghost !py-1.5 text-sm"
-            onClick={(e) => e.stopPropagation()}
-          >
-            View profile
-          </Link>
+  to={`/doctors/${d.id}`}
+  className="btn-ghost !py-1.5 text-sm"
+  onClick={(e) => {
+    e.stopPropagation();
+
+    sessionStorage.setItem(
+      'flowdeskSearchReturn',
+      JSON.stringify({
+        ...profileState,
+        scrollY: window.scrollY,
+        search: window.location.search,
+      })
+    );
+  }}
+>
+  View profile
+</Link>
 
           <button
             className="btn-primary !py-1.5 text-sm"

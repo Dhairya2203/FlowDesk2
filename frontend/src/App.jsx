@@ -33,9 +33,9 @@ export default function App() {
   return (
   <div
     className={
-      page.pathname === '/search'
-        ? 'min-h-screen bg-gradient-to-b from-sky-50 via-white to-white'
-        : ''
+      page.pathname === '/search' || page.pathname.startsWith('/doctors/')
+  ? 'min-h-screen bg-gradient-to-b from-sky-50 via-white to-white'
+  : ''
     }
   >
     <Navbar />

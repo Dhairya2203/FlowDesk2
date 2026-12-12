@@ -28,26 +28,62 @@ function getDistanceKm(lat1, lng1, lat2, lng2) {
   return earthRadius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+function getSavedSearchState() {
+  try {
+    return JSON.parse(
+      sessionStorage.getItem('flowdeskSearchReturn') || 'null'
+    ) || {};
+  } catch {
+    return {};
+  }
+}
+
 export default function Search() {
   const [sp, setSp] = useSearchParams();
+  const [savedSearch] = useState(getSavedSearchState);
   const [list, setList] = useState(null);
   const [specs, setSpecs] = useState([]);
   const [err, setErr] = useState('');
-  const [sel, setSel] = useState(null);
+  const [sel, setSel] = useState(savedSearch.sel ?? null);
   const [book, setBook] = useState(null);
 
-  const [userLocation, setUserLocation] = useState(null);
-  const [locationStatus, setLocationStatus] = useState('idle');
-  const [locationError, setLocationError] = useState('');
+  const [userLocation, setUserLocation] = useState(
+      savedSearch.userLocation ?? null
+      );
+  const [locationStatus, setLocationStatus] = useState(
+      savedSearch.locationStatus ?? 'idle'
+      );
+  const [locationError, setLocationError] = useState(
+      savedSearch.locationError ?? ''
+      );
 
-  const [showRoute, setShowRoute] = useState(false);
-  const [routeStatus, setRouteStatus] = useState('');
+  const [showRoute, setShowRoute] = useState(
+      savedSearch.showRoute ?? false
+      );
+  const [routeStatus, setRouteStatus] = useState(
+      savedSearch.routeStatus ?? ''
+      );
 
-  const [distanceFilter, setDistanceFilter] = useState('');
-  const [sortBy, setSortBy] = useState('rating');
+  const [distanceFilter, setDistanceFilter] = useState(
+      savedSearch.distanceFilter ?? ''
+      );
+  const [sortBy, setSortBy] = useState(
+      savedSearch.sortBy ?? 'rating'
+      );
 
   const [queryInput, setQueryInput] = useState(sp.get('q') || '');
   const [locationInput, setLocationInput] = useState(sp.get('location') || '');
+
+    useEffect(() => {
+    if (!list || savedSearch.scrollY == null) return;
+
+    window.scrollTo({
+      top: savedSearch.scrollY,
+      behavior: 'auto',
+    });
+
+    sessionStorage.removeItem('flowdeskSearchReturn');
+  }, [list, savedSearch]);
 
   useEffect(() => {
     api('/doctors/specialties').then(setSpecs).catch(() => {});
@@ -482,12 +518,22 @@ export default function Search() {
             <div className="space-y-3">
               {displayList?.map((doctor) => (
                 <DoctorCard
-                  key={doctor.id}
-                  d={doctor}
-                  active={sel === doctor.id}
-                  onSelect={handleSelectDoctor}
-                  onBook={setBook}
-                />
+  key={doctor.id}
+  d={doctor}
+  active={sel === doctor.id}
+  onSelect={handleSelectDoctor}
+  onBook={setBook}
+  profileState={{
+    sel,
+    userLocation,
+    locationStatus,
+    locationError,
+    showRoute,
+    routeStatus,
+    distanceFilter,
+    sortBy,
+  }}
+/>
               ))}
             </div>
           </section>
