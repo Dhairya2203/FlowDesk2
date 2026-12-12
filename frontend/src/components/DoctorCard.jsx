@@ -8,6 +8,13 @@ export default function DoctorCard({ d, active, onSelect, onBook }) {
         <p className="text-sm text-navy/70">{d.specialties.join(', ')} · {d.qualifications}</p>
         <p className="mt-1 flex items-center gap-3 text-sm"><span className="flex items-center gap-1"><Star size={14} className="fill-amber-400 text-amber-400" />{d.rating} ({d.review_count})</span><span>{d.experience_years} yrs</span><span>₹{d.fee}</span></p>
         <p className="mt-1 flex items-center gap-1 text-sm text-navy/70"><MapPin size={14} />{d.clinic_name}, {d.city}</p>
+	{d.distanceKm != null && (
+  <p className="mt-1 text-xs font-semibold text-flow-blue">
+    {d.distanceKm < 1
+      ? `${Math.round(d.distanceKm * 1000)} m away`
+      : `${d.distanceKm.toFixed(1)} km away`}
+  </p>
+)}
       </div>
     </div>
     <div className="mt-3 flex items-center justify-between"><span className="text-xs text-navy/50">{d.is_demo ? 'Demo profile – fictional' : ''}</span>
