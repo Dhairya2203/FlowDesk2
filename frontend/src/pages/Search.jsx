@@ -267,8 +267,8 @@ export default function Search() {
           {displayList?.length === 0 && (
             <p className="rounded-2xl bg-slate-50 p-6 text-center">
               {distanceFilter
-                ? `No doctors found within ${distanceFilter} km. Try increasing the distance.`
-                : 'No doctors match these filters. Try removing one.'}
+  	         ? `No doctors found within ${distanceFilter} km with the applied filters. Try increasing the distance or adjusting other filters.`
+                 : 'No doctors match the applied filters. Try adjusting your filters.'}
             </p>
           )}
 
