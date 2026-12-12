@@ -1,6 +1,10 @@
 import { Link } from 'react-router-dom'; import { Star, BadgeCheck, MapPin } from 'lucide-react';
 export default function DoctorCard({ d, active, onSelect, onBook }) {
-  return (<article onClick={() => onSelect?.(d)} className={`cursor-pointer rounded-2xl border bg-white p-4 shadow-sm transition ${active ? 'border-flow-blue ring-2 ring-flow-blue/20' : 'border-navy/10'}`}>
+  return (<article
+  id={`doctor-card-${d.id}`}
+  onClick={() => onSelect?.(d)}
+  className={`cursor-pointer rounded-2xl border bg-white p-4 shadow-sm transition ${active ? 'border-flow-blue ring-2 ring-flow-blue/20' : 'border-navy/10'}`}
+> ? 'border-flow-blue ring-2 ring-flow-blue/20' : 'border-navy/10'}`}>
     <div className="flex gap-4">
       <img src={d.photo_url} alt={`Sample avatar for ${d.full_name}`} className="h-16 w-16 rounded-2xl bg-sky-100" />
       <div className="min-w-0 flex-1">

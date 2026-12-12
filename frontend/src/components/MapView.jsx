@@ -61,13 +61,33 @@ export default function MapView({
         }
       ).addTo(layer.current);
 
-      m.bindPopup(
-        `<strong>${d.clinic_name}</strong><br>${d.address}, ${d.city}<br><em>Demo clinic</em>`
-      );
+      const popupContent = document.createElement('div');
+popupContent.className = 'flowdesk-map-popup';
+
+const clinicName = document.createElement('div');
+clinicName.className = 'flowdesk-popup-title';
+clinicName.textContent = d.clinic_name || 'Clinic';
+
+const clinicAddress = document.createElement('div');
+clinicAddress.className = 'flowdesk-popup-address';
+clinicAddress.textContent = [d.address, d.city]
+  .filter(Boolean)
+  .join(', ');
+
+const clinicTag = document.createElement('div');
+clinicTag.className = 'flowdesk-popup-tag';
+clinicTag.textContent = 'Healthcare provider';
+
+popupContent.append(clinicName, clinicAddress, clinicTag);
+
+m.bindPopup(popupContent);
 
       m.on('click', () => {
-        onSelect?.(doctors.find((x) => x.clinic_id === cid));
-      });
+  onSelect?.(
+    doctors.find((x) => x.clinic_id === cid),
+    'map'
+  );
+});
 
       markers.current[cid] = m;
     });

@@ -193,18 +193,27 @@ export default function Search() {
 
   const selectedDoctor = displayList?.find((doctor) => doctor.id === sel);
 
-  const handleSelectDoctor = (doctor) => {
-    if (sel === doctor.id) {
-      setSel(null);
-      setShowRoute(false);
-      setRouteStatus('');
-      return;
-    }
+  const handleSelectDoctor = (doctor, source = 'list') => {
+  if (source === 'map') {
+    document
+      .getElementById(`doctor-card-${doctor.id}`)
+      ?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+  }
 
-    setSel(doctor.id);
+  if (sel === doctor.id) {
+    setSel(null);
     setShowRoute(false);
     setRouteStatus('');
-  };
+    return;
+  }
+
+  setSel(doctor.id);
+  setShowRoute(false);
+  setRouteStatus('');
+};
   const activeFilters = [
   sp.get('q') && {
     key: 'q',
