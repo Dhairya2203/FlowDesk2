@@ -5,7 +5,13 @@ import Landing from './pages/Landing.jsx'; import Search from './pages/Search.js
 import { Login, Register } from './pages/AuthPages.jsx'; import Dashboard from './pages/Dashboard.jsx'; import RegisterClinic from './pages/RegisterClinic.jsx';
 import ClinicDashboard from './pages/ClinicDashboard.jsx'; import AdminDashboard from './pages/AdminDashboard.jsx'; import { useAuth } from './auth.jsx';
 const Guard = ({ role, children }) => { const { user, loading } = useAuth(); if (loading) return null; return user?.role === role ? children : <Navigate to={role === 'clinic' ? '/clinic-login' : '/login'} />; };
-const AUTH = { '/login': <Login />, '/register': <Register />, '/clinic-login': <Login clinic />, '/register-clinic': <RegisterClinic /> };
+const AUTH = {
+  '/login': <Login />,
+  '/register': <Register />,
+  '/clinic-login': <Login clinic />,
+  '/doctor-login': <Login doctor />,
+  '/register-clinic': <RegisterClinic />
+};
 
 export default function App() {
   const location = useLocation();

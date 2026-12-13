@@ -13,9 +13,9 @@ const AUTH_POPUPS = new Set([
   '/login',
   '/register',
   '/clinic-login',
+  '/doctor-login',
   '/register-clinic'
 ]);
-
 export default function Navbar() {
   const { user, logout } = useAuth();
   const nav = useNavigate();
