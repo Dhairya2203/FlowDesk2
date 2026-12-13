@@ -8,19 +8,153 @@ function Shell({ title, subtitle, tabs, children, foot }) {
     <h1 className="text-3xl font-extrabold">{title}</h1>{subtitle && <p className="mt-1 text-navy/70">{subtitle}</p>}
     <div className="mt-6 space-y-4">{children}</div>{foot && <div className="mt-6 text-sm text-navy/70">{foot}</div>}</div>);
 }
-export function Login({ clinic = false }) {
-  const { login } = useAuth(); const nav = useNavigate(); const { state } = useLocation(); const [f, setF] = useState({ email: '', password: '' }); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const submit = async (e) => { e.preventDefault(); setBusy(true); setErr(''); try { const u = await login(f.email, f.password); nav(HOME[u.role] || '/', { replace: true }); } catch (x) { setErr(x.message); } finally { setBusy(false); } };
-  const foot = clinic
-    ? (<div className="rounded-2xl bg-white/70 p-5"><p className="font-bold text-navy">New clinic on FlowDesk?</p><p className="mt-1">Register your clinic to list your doctors and take appointments. You can log in right away; your listing goes public after review.</p>
-        <Link to="/register-clinic" state={state} replace className="btn-primary mt-3">Register your clinic</Link></div>)
-    : <>Are you a clinic? <Link className="font-semibold text-flow-blue hover:underline" to="/clinic-login" state={state} replace>Clinic login</Link></>;
-  return (<Shell title={clinic ? 'Clinic login' : 'Welcome back'} subtitle={clinic ? 'Manage your doctors, schedules and appointments.' : 'Log in to see and manage your appointments.'} tabs={!clinic} foot={foot}>
-    <form onSubmit={submit} className="space-y-4">
-      <input required type="email" autoComplete="email" className="input" placeholder="Email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
-      <input required type="password" autoComplete="current-password" className="input" placeholder="Password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
-      {err && <p role="alert" className="text-sm text-red-600">{err}</p>}<button className="btn-primary w-full" disabled={busy}>{busy ? 'Logging in…' : clinic ? 'Log in to clinic' : 'Log in'}</button></form></Shell>);
+
+export function Login({ clinic = false, doctor = false }) {
+  const { login, logout } = useAuth();
+  const nav = useNavigate();
+  const { state } = useLocation();
+
+  const [f, setF] = useState({ email: '', password: '' });
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const expectedRole = clinic ? 'clinic' : doctor ? 'doctor' : 'patient';
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr('');
+
+    try {
+      const u = await login(f.email, f.password);
+
+      if (u.role !== expectedRole) {
+        await logout();
+
+        setErr(
+          clinic
+            ? 'This is not a clinic account. Please use the correct login portal.'
+            : doctor
+              ? 'This is not a doctor account. Please use the correct login portal.'
+              : 'This is not a patient account. Please use the correct login portal.'
+        );
+
+        return;
+      }
+
+      const destinations = {
+        patient: '/dashboard',
+        clinic: '/clinic',
+        doctor: '/doctor',
+        admin: '/admin'
+      };
+
+      nav(destinations[u.role] || '/', { replace: true });
+    } catch (x) {
+      setErr(x.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const foot = clinic ? (
+    <div className="space-y-4">
+      <div className="rounded-2xl bg-white/70 p-5">
+        <p className="font-bold text-navy">New clinic on FlowDesk?</p>
+        <p className="mt-1">
+          Register your clinic to list your doctors and take appointments.
+          You can log in right away; your listing goes public after review.
+        </p>
+        <Link
+          to="/register-clinic"
+          state={state}
+          replace
+          className="btn-primary mt-3"
+        >
+          Register your clinic
+        </Link>
+      </div>
+
+      <p>
+        Are you a doctor?{' '}
+        <Link
+          className="font-semibold text-flow-blue hover:underline"
+          to="/doctor-login"
+          state={state}
+          replace
+        >
+          Doctor Login
+        </Link>
+      </p>
+    </div>
+  ) : !doctor ? (
+    <>
+      Are you a clinic?{' '}
+      <Link
+        className="font-semibold text-flow-blue hover:underline"
+        to="/clinic-login"
+        state={state}
+        replace
+      >
+        Clinic login
+      </Link>
+    </>
+  ) : null;
+
+  return (
+    <Shell
+      title={clinic ? 'Clinic login' : doctor ? 'Doctor login' : 'Welcome back'}
+      subtitle={
+        clinic
+          ? 'Manage your doctors, schedules and appointments.'
+          : doctor
+            ? 'Access your appointments and manage your doctor profile.'
+            : 'Log in to see and manage your appointments.'
+      }
+      tabs={!clinic && !doctor}
+      foot={foot}
+    >
+      <form onSubmit={submit} className="space-y-4">
+        <input
+          required
+          type="email"
+          autoComplete="email"
+          className="input"
+          placeholder="Email"
+          value={f.email}
+          onChange={(e) => setF({ ...f, email: e.target.value })}
+        />
+
+        <input
+          required
+          type="password"
+          autoComplete="current-password"
+          className="input"
+          placeholder="Password"
+          value={f.password}
+          onChange={(e) => setF({ ...f, password: e.target.value })}
+        />
+
+        {err && (
+          <p role="alert" className="text-sm text-red-600">
+            {err}
+          </p>
+        )}
+
+        <button className="btn-primary w-full" disabled={busy}>
+          {busy
+            ? 'Logging in…'
+            : clinic
+              ? 'Log in to clinic'
+              : doctor
+                ? 'Log in as doctor'
+                : 'Log in'}
+        </button>
+      </form>
+    </Shell>
+  );
 }
+
 export function Register() {
   const { register } = useAuth(); const nav = useNavigate(); const { state } = useLocation(); const [f, setF] = useState({ fullName: '', email: '', password: '' }); const [err, setErr] = useState('');
   const submit = async (e) => { e.preventDefault(); setErr(''); try { await register(f); nav('/dashboard', { replace: true }); } catch (x) { setErr(x.message); } };
