@@ -78,32 +78,152 @@ r.put('/profile', async (req, res, next) => {
 });
 
 // Doctors
-const docSchema = z.object({ fullName: z.string().min(2).max(100), qualifications: z.string().max(200).default(''), experienceYears: z.coerce.number().int().min(0).max(70), fee: z.coerce.number().int().min(0).max(100000),
-  bio: z.string().max(1000).default(''), photoUrl: z.string().optional(), specialties: z.array(z.string()).min(1).max(4) });
-const setSpecs = async (db, id, names) => { await db.query('DELETE FROM doctor_specialties WHERE doctor_id=$1', [id]); await db.query('INSERT INTO doctor_specialties SELECT $1,id FROM specialties WHERE name=ANY($2) ON CONFLICT DO NOTHING', [id, names]); };
-r.get('/doctors', async (req, res) => res.json({ ok: true, data: (await pool.query(`SELECT d.*, COALESCE(array_agg(s.name) FILTER (WHERE s.name IS NOT NULL),'{}') specialties
-  FROM doctors d LEFT JOIN doctor_specialties ds ON ds.doctor_id=d.id LEFT JOIN specialties s ON s.id=ds.specialty_id WHERE d.clinic_id=$1 AND d.active GROUP BY d.id ORDER BY d.full_name`, [req.clinic.id])).rows }));
-r.post('/doctors', async (req, res, next) => {
-  try {
-    const b = docSchema.parse(req.body); const p = photo(b.photoUrl) || `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(b.fullName)}`;
-    const id = (await pool.query('INSERT INTO doctors(clinic_id,full_name,qualifications,experience_years,fee,bio,photo_url) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id', [req.clinic.id, b.fullName, b.qualifications, b.experienceYears, b.fee, b.bio, p])).rows[0].id;
-    await setSpecs(pool, id, b.specialties); res.status(201).json({ ok: true, data: { id } });
-  } catch (e) { if (e.code === '23505') e = bad('A doctor with that name already exists'); next(e); }
+
+// Doctors
+const docSchema = z.object({
+  fullName: z.string().min(2).max(100),
+  qualifications: z.string().max(200).default(''),
+  experienceYears: z.coerce.number().int().min(0).max(70),
+  fee: z.coerce.number().int().min(0).max(100000),
+  bio: z.string().max(1000).default(''),
+  photoUrl: z.string().optional(),
+  specialties: z.array(z.string()).min(1).max(4),
+  loginEmail: z.string().email().transform((v) => v.toLowerCase()),
+  loginPassword: z.string().min(8).max(100)
 });
+
+const editDocSchema = docSchema.omit({
+  loginEmail: true,
+  loginPassword: true
+});
+
+const setSpecs = async (db, id, names) => {
+  await db.query('DELETE FROM doctor_specialties WHERE doctor_id=$1', [id]);
+  await db.query(
+    'INSERT INTO doctor_specialties SELECT $1,id FROM specialties WHERE name=ANY($2) ON CONFLICT DO NOTHING',
+    [id, names]
+  );
+};
+
+r.get('/doctors', async (req, res) => res.json({
+  ok: true,
+  data: (await pool.query(`
+    SELECT d.*, COALESCE(array_agg(s.name) FILTER (WHERE s.name IS NOT NULL),'{}') specialties
+    FROM doctors d
+    LEFT JOIN doctor_specialties ds ON ds.doctor_id=d.id
+    LEFT JOIN specialties s ON s.id=ds.specialty_id
+    WHERE d.clinic_id=$1 AND d.active
+    GROUP BY d.id
+    ORDER BY d.full_name
+  `, [req.clinic.id])).rows
+}));
+
+r.post('/doctors', async (req, res, next) => {
+  const c = await pool.connect();
+
+  try {
+    const b = docSchema.parse(req.body);
+    const p = photo(b.photoUrl) ||
+      `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(b.fullName)}`;
+
+    const hash = await bcrypt.hash(b.loginPassword, 12);
+
+    await c.query('BEGIN');
+
+    const user = (await c.query(`
+      INSERT INTO users(email, password_hash, role)
+      VALUES($1, $2, 'doctor')
+      RETURNING id
+    `, [b.loginEmail, hash])).rows[0];
+
+    const doctor = (await c.query(`
+      INSERT INTO doctors(
+        clinic_id, user_id, full_name, qualifications,
+        experience_years, fee, bio, photo_url
+      )
+      VALUES($1, $2, $3, $4, $5, $6, $7, $8)
+      RETURNING id
+    `, [
+      req.clinic.id,
+      user.id,
+      b.fullName,
+      b.qualifications,
+      b.experienceYears,
+      b.fee,
+      b.bio,
+      p
+    ])).rows[0];
+
+    await setSpecs(c, doctor.id, b.specialties);
+
+    await c.query('COMMIT');
+
+    res.status(201).json({
+      ok: true,
+      data: { id: doctor.id }
+    });
+  } catch (e) {
+    await c.query('ROLLBACK').catch(() => {});
+
+    if (e.code === '23505') {
+      e = bad(
+        e.constraint === 'users_email_key'
+          ? 'This login email is already registered'
+          : 'A doctor with that name already exists'
+      );
+    }
+
+    next(e);
+  } finally {
+    c.release();
+  }
+});
+
 r.put('/doctors/:id', async (req, res, next) => {
   try {
-    const d = await ownDoctor(req); const b = docSchema.parse(req.body); const p = photo(b.photoUrl) || d.photo_url;
-    await pool.query('UPDATE doctors SET full_name=$2,qualifications=$3,experience_years=$4,fee=$5,bio=$6,photo_url=$7 WHERE id=$1', [d.id, b.fullName, b.qualifications, b.experienceYears, b.fee, b.bio, p]);
-    await setSpecs(pool, d.id, b.specialties); res.json({ ok: true });
-  } catch (e) { next(e); }
+    const d = await ownDoctor(req);
+    const b = editDocSchema.parse(req.body);
+    const p = photo(b.photoUrl) || d.photo_url;
+
+    await pool.query(`
+      UPDATE doctors
+      SET full_name=$2, qualifications=$3, experience_years=$4,
+          fee=$5, bio=$6, photo_url=$7
+      WHERE id=$1
+    `, [
+      d.id, b.fullName, b.qualifications,
+      b.experienceYears, b.fee, b.bio, p
+    ]);
+
+    await setSpecs(pool, d.id, b.specialties);
+
+    res.json({ ok: true });
+  } catch (e) {
+    next(e);
+  }
 });
+
 r.delete('/doctors/:id', async (req, res, next) => {
   try {
     const d = await ownDoctor(req);
-    await pool.query("UPDATE appointments a SET status='cancelled' FROM slots s WHERE s.id=a.slot_id AND a.doctor_id=$1 AND s.starts_at>now() AND a.status IN ('pending','confirmed')", [d.id]);
-    await pool.query('UPDATE doctors SET active=false WHERE id=$1', [d.id]); res.json({ ok: true });
-  } catch (e) { next(e); }
+
+    await pool.query(`
+      UPDATE appointments a
+      SET status='cancelled'
+      FROM slots s
+      WHERE s.id=a.slot_id AND a.doctor_id=$1
+        AND s.starts_at>now()
+        AND a.status IN ('pending','confirmed')
+    `, [d.id]);
+
+    await pool.query('UPDATE doctors SET active=false WHERE id=$1', [d.id]);
+
+    res.json({ ok: true });
+  } catch (e) {
+    next(e);
+  }
 });
+
 
 // Availability
 r.get('/doctors/:id/availability', async (req, res, next) => {
