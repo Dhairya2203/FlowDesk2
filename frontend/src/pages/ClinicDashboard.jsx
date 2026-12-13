@@ -33,7 +33,17 @@ function Appointments({ doctors, flash }) {
 }
 
 function Doctors({ doctors, specs, reload, flash }) {
-  const blank = { fullName: '', qualifications: '', experienceYears: 5, fee: 500, bio: '', photoUrl: '', specialties: [] }; const [form, setForm] = useState(null); const [id, setId] = useState(null);
+  const blank = {
+  fullName: '',
+  qualifications: '',
+  experienceYears: 5,
+  fee: 500,
+  bio: '',
+  photoUrl: '',
+  specialties: [],
+  loginEmail: '',
+  loginPassword: ''
+}; const [form, setForm] = useState(null); const [id, setId] = useState(null);
   const edit = (d) => { setId(d?.id || null); setForm(d ? { fullName: d.full_name, qualifications: d.qualifications || '', experienceYears: d.experience_years, fee: d.fee, bio: d.bio || '', photoUrl: '', specialties: d.specialties } : blank); };
   const save = async (e) => { e.preventDefault(); try { await api(id ? `/clinic/doctors/${id}` : '/clinic/doctors', { method: id ? 'PUT' : 'POST', body: { ...form, photoUrl: form.photoUrl || undefined } }); flash('Doctor saved.'); setForm(null); reload(); } catch (x) { flash(x.message); } };
   const del = async (d) => { if (!confirm(`Remove ${d.full_name}? Their upcoming appointments will be cancelled.`)) return; try { await api(`/clinic/doctors/${d.id}`, { method: 'DELETE' }); flash('Doctor removed.'); reload(); } catch (x) { flash(x.message); } };
@@ -43,7 +53,38 @@ function Doctors({ doctors, specs, reload, flash }) {
       <div className="flex items-center gap-3"><img src={d.photo_url} alt="" className="h-12 w-12 rounded-xl bg-sky-100 object-cover" /><div><p className="font-bold">{d.full_name}</p><p className="text-sm text-navy/70">{d.specialties.join(', ')} · ₹{d.fee} · {d.experience_years} yrs</p></div></div>
       <div className="space-x-1"><button className="btn-ghost !py-1" onClick={() => edit(d)}>Edit</button><button className="btn-ghost !py-1" onClick={() => del(d)}>Remove</button></div></li>))}</ul>}
     {form && <Modal title={id ? 'Edit doctor' : 'Add doctor'} onClose={() => setForm(null)}><form onSubmit={save} className="space-y-3">
-      <Field label="Full name" required value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /><Field label="Qualifications" value={form.qualifications} onChange={(e) => setForm({ ...form, qualifications: e.target.value })} />
+      <Field label="Full name" required value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
+<Field label="Qualifications" value={form.qualifications} onChange={(e) => setForm({ ...form, qualifications: e.target.value })} />
+
+{!id && (
+  <div className="grid gap-3 sm:grid-cols-2">
+    <label className="block text-sm font-semibold">
+      Doctor login email
+      <input
+        type="email"
+        required
+        className="input mt-1"
+        placeholder="doctor@example.com"
+        value={form.loginEmail}
+        onChange={(e) => setForm({ ...form, loginEmail: e.target.value })}
+      />
+    </label>
+
+    <label className="block text-sm font-semibold">
+      Initial password
+      <input
+        type="password"
+        required
+        minLength={8}
+        maxLength={100}
+        className="input mt-1"
+        placeholder="Minimum 8 characters"
+        value={form.loginPassword}
+        onChange={(e) => setForm({ ...form, loginPassword: e.target.value })}
+      />
+    </label>
+  </div>
+)}
       <div className="grid grid-cols-2 gap-3"><Field label="Experience (years)" type="number" min="0" value={form.experienceYears} onChange={(e) => setForm({ ...form, experienceYears: e.target.value })} /><Field label="Consultation fee (₹)" type="number" min="0" value={form.fee} onChange={(e) => setForm({ ...form, fee: e.target.value })} /></div>
       <label className="block text-sm font-semibold">Biography<textarea rows={3} className="input mt-1 font-normal" value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} /></label>
       <div><p className="text-sm font-semibold">Specialties</p><div className="mt-1 flex flex-wrap gap-2">{specs.map((s) => <button type="button" key={s.id} onClick={() => toggle(s.name)} className={`rounded-full border px-3 py-1 text-sm ${form.specialties.includes(s.name) ? 'border-flow-blue bg-flow-blue text-white' : 'border-navy/15'}`}>{s.name}</button>)}</div></div>
