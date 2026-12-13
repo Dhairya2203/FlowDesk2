@@ -3,8 +3,23 @@ import { useEffect, useRef } from 'react';
 import Navbar from './components/Navbar.jsx'; import Footer from './components/Footer.jsx'; import AIAssistant from './components/AIAssistant.jsx'; import AuthModal from './components/AuthModal.jsx';
 import Landing from './pages/Landing.jsx'; import Search from './pages/Search.jsx'; import DoctorProfile from './pages/DoctorProfile.jsx'; import Info from './pages/Info.jsx';
 import { Login, Register } from './pages/AuthPages.jsx'; import Dashboard from './pages/Dashboard.jsx'; import RegisterClinic from './pages/RegisterClinic.jsx';
-import ClinicDashboard from './pages/ClinicDashboard.jsx'; import AdminDashboard from './pages/AdminDashboard.jsx'; import { useAuth } from './auth.jsx';
-const Guard = ({ role, children }) => { const { user, loading } = useAuth(); if (loading) return null; return user?.role === role ? children : <Navigate to={role === 'clinic' ? '/clinic-login' : '/login'} />; };
+import ClinicDashboard from './pages/ClinicDashboard.jsx'; import DoctorDashboard from './pages/DoctorDashboard.jsx'; import AdminDashboard from './pages/AdminDashboard.jsx'; import { useAuth } from './auth.jsx';
+const Guard = ({ role, children }) => {
+  const { user, loading } = useAuth();
+
+  if (loading) return null;
+
+  const loginRoutes = {
+    patient: '/login',
+    clinic: '/clinic-login',
+    doctor: '/doctor-login',
+    admin: '/login'
+  };
+
+  return user?.role === role
+    ? children
+    : <Navigate to={loginRoutes[role] || '/login'} replace />;
+};
 const AUTH = {
   '/login': <Login />,
   '/register': <Register />,
@@ -53,6 +68,7 @@ export default function App() {
           <Route path="/doctors/:id" element={<DoctorProfile />} />
           <Route path="/dashboard" element={<Guard role="patient"><Dashboard /></Guard>} />
           <Route path="/clinic" element={<Guard role="clinic"><ClinicDashboard /></Guard>} />
+          <Route path="/doctor" element={<Guard role="doctor"><DoctorDashboard /></Guard>} />
           <Route path="/admin" element={<Guard role="admin"><AdminDashboard /></Guard>} />
           <Route path="/info/:slug" element={<Info />} />
           <Route path="*" element={<Navigate to="/" />} />

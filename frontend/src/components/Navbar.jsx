@@ -6,9 +6,9 @@ import { useAuth } from '../auth.jsx';
 const HOME = {
   patient: ['/dashboard', 'My appointments'],
   clinic: ['/clinic', 'Clinic dashboard'],
+  doctor: ['/doctor', 'Doctor dashboard'],
   admin: ['/admin', 'Admin']
 };
-
 const AUTH_POPUPS = new Set([
   '/login',
   '/register',

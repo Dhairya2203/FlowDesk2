@@ -1,0 +1,14 @@
+
+export default function DoctorDashboard() {
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-10">
+      <h1 className="text-3xl font-extrabold text-navy">
+        Doctor Dashboard
+      </h1>
+
+      <p className="mt-2 text-navy/60">
+        Welcome to your FlowDesk doctor workspace.
+      </p>
+    </div>
+  );
+}
