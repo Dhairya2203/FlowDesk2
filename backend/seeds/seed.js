@@ -3,8 +3,12 @@ import bcrypt from 'bcryptjs';
 import { pool } from '../src/config/db.js';
 import { generateSlots } from '../src/services/slots.js';
 
-const { ADMIN_EMAIL, ADMIN_PASSWORD, DEMO_PASSWORD } = process.env;
-if (!ADMIN_EMAIL || !ADMIN_PASSWORD || !DEMO_PASSWORD) { console.error('Set ADMIN_EMAIL, ADMIN_PASSWORD and DEMO_PASSWORD (see .env.example)'); process.exit(1); }
+const { DEMO_PASSWORD } = process.env;
+
+if (!DEMO_PASSWORD) {
+  console.error('Set DEMO_PASSWORD (see .env.example)');
+  process.exit(1);
+}
 
 if (process.argv.includes('--reset')) {
   await pool.query('DELETE FROM appointments WHERE is_demo OR doctor_id IN (SELECT d.id FROM doctors d JOIN clinics c ON c.id=d.clinic_id WHERE c.is_demo)');
@@ -19,7 +23,6 @@ const user = async (email, pw, role) => (await pool.query(
   `INSERT INTO users(email,password_hash,role) VALUES($1,$2,$3) ON CONFLICT(email) DO UPDATE SET email=EXCLUDED.email RETURNING id`,
   [email, await bcrypt.hash(pw, 12), role])).rows[0].id;
 
-await user(ADMIN_EMAIL.toLowerCase(), ADMIN_PASSWORD, 'admin');
 const pid = await user('patient@demo.flowdesk.test', DEMO_PASSWORD, 'patient');
 await pool.query("INSERT INTO patients(user_id,full_name,phone) VALUES($1,'Demo Patient (sample)','9000000000') ON CONFLICT DO NOTHING", [pid]);
 

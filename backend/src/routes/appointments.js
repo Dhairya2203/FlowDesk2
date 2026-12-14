@@ -15,10 +15,46 @@ r.post('/', async (req, res, next) => {
     await c.query('BEGIN');
     const slot = (await c.query('SELECT id, doctor_id, starts_at FROM slots WHERE id=$1 FOR UPDATE', [b.slotId])).rows[0];
     if (!slot || new Date(slot.starts_at) <= new Date()) { await c.query('ROLLBACK'); return res.status(400).json({ ok: false, error: 'Slot unavailable' }); }
-    const a = (await c.query(
-      `INSERT INTO appointments(slot_id,doctor_id,patient_user_id,patient_name,phone,email) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,status`,
-      [slot.id, slot.doctor_id, req.user?.role === 'patient' ? req.user.id : null, b.patientName, b.phone, b.email])).rows[0];
-    await c.query('COMMIT');
+    
+const a = (await c.query(
+  `INSERT INTO appointments
+   (slot_id, doctor_id, patient_user_id, patient_name, phone, email)
+   VALUES($1, $2, $3, $4, $5, $6)
+   RETURNING id, status`,
+  [
+    slot.id,
+    slot.doctor_id,
+    req.user?.role === 'patient' ? req.user.id : null,
+    b.patientName,
+    b.phone,
+    b.email
+  ]
+)).rows[0];
+
+// Find the doctor's login account
+const doctorAccount = (
+  await c.query(
+    `SELECT user_id
+     FROM doctors
+     WHERE id = $1 AND active = true`,
+    [slot.doctor_id]
+  )
+).rows[0];
+
+// Notify the doctor
+if (doctorAccount?.user_id) {
+  await c.query(
+    `INSERT INTO notifications(user_id, message)
+     VALUES($1, $2)`,
+    [
+      doctorAccount.user_id,
+      `New appointment request #${a.id} from ${b.patientName}.`
+    ]
+  );
+}
+
+await c.query('COMMIT');
+
     res.status(201).json({ ok: true, data: a });
   } catch (e) {
     await c.query('ROLLBACK').catch(() => {});

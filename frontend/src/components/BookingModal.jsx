@@ -3,6 +3,15 @@ import { api } from '../api.js'; import { useAuth } from '../auth.jsx';
 const iso = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 export default function BookingModal({ doctor, onClose }) {
   const { user } = useAuth();
+  useEffect(() => {
+  const previousOverflow = document.body.style.overflow;
+
+  document.body.style.overflow = 'hidden';
+
+  return () => {
+    document.body.style.overflow = previousOverflow;
+  };
+}, []);
   const [date, setDate] = useState(iso(1)); const [slots, setSlots] = useState(null); const [slot, setSlot] = useState(null);
   const [f, setF] = useState({ patientName: '', phone: '', email: user?.email || '' }); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [done, setDone] = useState(null);
   const load = () => { setSlots(null); setSlot(null); api(`/doctors/${doctor.id}/slots?date=${date}`).then(setSlots).catch((e) => setErr(e.message)); };
@@ -14,7 +23,7 @@ export default function BookingModal({ doctor, onClose }) {
   };
   const t = (s) => new Date(s).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   return (<div className="fixed inset-0 z-[2000] flex items-center justify-center bg-navy/40 p-4" role="dialog" aria-modal="true">
-    <div className="max-h-[92vh] w-full max-w-lg overflow-auto rounded-3xl bg-white p-6 shadow-xl">
+    <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 shadow-xl">
       <div className="flex items-start justify-between"><div><h2 className="text-xl font-extrabold">Book with {doctor.full_name}</h2><p className="text-sm text-navy/70">{doctor.clinic_name}, {doctor.city} · ₹{doctor.fee}</p></div>
         <button onClick={onClose} aria-label="Close"><X /></button></div>
       {done ? (<div className="mt-6 text-center"><h3 className="text-lg font-bold">Appointment requested</h3><p className="mt-1 text-navy/70">Reference #{done.id}. Status: {done.status}. The clinic will confirm it.</p>

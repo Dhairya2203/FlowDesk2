@@ -33,6 +33,52 @@ r.post('/login', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+
+r.post('/admin-login', async (req, res, next) => {
+  try {
+    const b = z.object({
+      email: z.string().email(),
+      password: z.string().min(1)
+    }).parse(req.body);
+
+    const u = (
+      await pool.query(
+        'SELECT * FROM users WHERE email=$1',
+        [b.email.toLowerCase()]
+      )
+    ).rows[0];
+
+    if (
+      !u ||
+      u.status !== 'active' ||
+      !(await bcrypt.compare(b.password, u.password_hash))
+    ) {
+      return res.status(401).json({
+        ok: false,
+        error: 'Invalid email or password.'
+      });
+    }
+
+    if (u.role !== 'admin') {
+      return res.status(403).json({
+        ok: false,
+        error: 'Access denied. An admin account is required.'
+      });
+    }
+
+    res.cookie(COOKIE, sign(u), cookieOpts).json({
+      ok: true,
+      data: {
+        id: u.id,
+        role: u.role
+      }
+    });
+  } catch (e) {
+    next(e);
+  }
+});
+
+
 r.post('/logout', (_req, res) => res.clearCookie(COOKIE).json({ ok: true }));
 r.get('/me', requireAuth(), async (req, res) => {
   const u = (await pool.query('SELECT id,email,role FROM users WHERE id=$1', [req.user.id])).rows[0];

@@ -1,3 +1,4 @@
+import { PasswordInput } from './AuthPages.jsx';
 import { useState } from 'react'; import { useNavigate } from 'react-router-dom'; import { api } from '../api.js'; import { useAuth } from '../auth.jsx'; import { Field, readFile } from '../components/ui.jsx';
 export default function RegisterClinic() {
   const nav = useNavigate(); const { refresh } = useAuth();
@@ -24,7 +25,20 @@ export default function RegisterClinic() {
       <label className="block text-sm font-semibold">Clinic photographs (up to 3, JPG/PNG/WebP, 250 KB each)<input type="file" multiple accept="image/jpeg,image/png,image/webp" className="mt-1 block text-sm font-normal" onChange={(e) => pick(e, 250 * 1024, true)} /></label></section>
     <section className="space-y-3"><h2 className="text-lg font-bold">Owner account</h2><div className="grid gap-3 sm:grid-cols-3">
       <Field label="Your name" required value={o.name} onChange={(e) => setO({ ...o, name: e.target.value })} /><Field label="Login email" type="email" required value={o.email} onChange={(e) => setO({ ...o, email: e.target.value })} />
-      <Field label="Password (8+ characters)" type="password" minLength={8} required value={o.password} onChange={(e) => setO({ ...o, password: e.target.value })} /></div></section>
+      <div>
+  <label className="mb-1 block text-sm font-semibold">
+    Password (8+ characters)
+  </label>
+
+  <PasswordInput
+    placeholder="Create password"
+    autoComplete="new-password"
+    minLength={8}
+    required
+    value={o.password}
+    onChange={(e) => setO({ ...o, password: e.target.value })}
+  />
+</div></div></section>
     <section className="space-y-3"><h2 className="text-lg font-bold">Verification</h2><Field label="Registration or licence number" required value={lic} onChange={(e) => setLic(e.target.value)} />
       <label className="block text-sm font-semibold">Supporting document (PDF/image, 600 KB max)<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="mt-1 block text-sm font-normal" onChange={(e) => pick(e, 600 * 1024, false)} /></label></section>
     {err && <p role="alert" className="text-sm text-red-600">{err}</p>}<button className="btn-primary w-full" disabled={busy}>{busy ? 'Submitting…' : 'Submit application'}</button></form>);

@@ -1,3 +1,4 @@
+import { PasswordInput } from './AuthPages.jsx';
 import { useEffect, useState } from 'react'; import { api } from '../api.js'; import { Badge, Tabs, Modal, Field, Stat, Flash, Empty, when, readFile } from '../components/ui.jsx';
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -70,19 +71,22 @@ function Doctors({ doctors, specs, reload, flash }) {
       />
     </label>
 
-    <label className="block text-sm font-semibold">
-      Initial password
-      <input
-        type="password"
-        required
-        minLength={8}
-        maxLength={100}
-        className="input mt-1"
-        placeholder="Minimum 8 characters"
-        value={form.loginPassword}
-        onChange={(e) => setForm({ ...form, loginPassword: e.target.value })}
-      />
-    </label>
+<div>
+  <label className="mb-1 block text-sm font-semibold">
+    Initial password
+  </label>
+
+  <PasswordInput
+    placeholder="Minimum 8 characters"
+    autoComplete="new-password"
+    minLength={8}
+    required
+    value={form.loginPassword}
+    onChange={(e) =>
+      setForm({ ...form, loginPassword: e.target.value })
+    }
+  />
+</div>
   </div>
 )}
       <div className="grid grid-cols-2 gap-3"><Field label="Experience (years)" type="number" min="0" value={form.experienceYears} onChange={(e) => setForm({ ...form, experienceYears: e.target.value })} /><Field label="Consultation fee (₹)" type="number" min="0" value={form.fee} onChange={(e) => setForm({ ...form, fee: e.target.value })} /></div>

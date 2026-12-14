@@ -8,7 +8,8 @@ const L = [
   ['Patient support', '/info/support'],
   ['Clinic registration', '/register-clinic'],
   ['Privacy policy', '/info/privacy'],
-  ['Terms and conditions', '/info/terms']
+  ['Terms and conditions', '/info/terms'],
+  ['Admin login', '/admin-login']
 ];
 
 export default function Footer() {
@@ -29,7 +30,11 @@ export default function Footer() {
             <Link
               key={to}
               to={to}
-              state={to === '/register-clinic' ? { bg: loc } : undefined}
+              state={
+  to === '/register-clinic' || to === '/admin-login'
+    ? { bg: loc }
+    : undefined
+}
               className="w-fit justify-self-start hover:text-flow-blue"
               onClick={(e) => {
                 if (to === '/info/contact' && loc.pathname === '/info/contact') {

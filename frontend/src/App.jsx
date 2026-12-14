@@ -2,7 +2,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
 import Navbar from './components/Navbar.jsx'; import Footer from './components/Footer.jsx'; import AIAssistant from './components/AIAssistant.jsx'; import AuthModal from './components/AuthModal.jsx';
 import Landing from './pages/Landing.jsx'; import Search from './pages/Search.jsx'; import DoctorProfile from './pages/DoctorProfile.jsx'; import Info from './pages/Info.jsx';
-import { Login, Register } from './pages/AuthPages.jsx'; import Dashboard from './pages/Dashboard.jsx'; import RegisterClinic from './pages/RegisterClinic.jsx';
+import { Login, Register, AdminLogin } from './pages/AuthPages.jsx'; import Dashboard from './pages/Dashboard.jsx'; import RegisterClinic from './pages/RegisterClinic.jsx';
 import ClinicDashboard from './pages/ClinicDashboard.jsx'; import DoctorDashboard from './pages/DoctorDashboard.jsx'; import AdminDashboard from './pages/AdminDashboard.jsx'; import { useAuth } from './auth.jsx';
 const Guard = ({ role, children }) => {
   const { user, loading } = useAuth();
@@ -25,7 +25,8 @@ const AUTH = {
   '/register': <Register />,
   '/clinic-login': <Login clinic />,
   '/doctor-login': <Login doctor />,
-  '/register-clinic': <RegisterClinic />
+  '/register-clinic': <RegisterClinic />,
+  '/admin-login': <AdminLogin />
 };
 
 export default function App() {
@@ -53,12 +54,14 @@ export default function App() {
 
   return (
   <div
-    className={
-      page.pathname === '/search' || page.pathname.startsWith('/doctors/')
-  ? 'min-h-screen bg-gradient-to-b from-sky-50 via-white to-white'
-  : ''
-    }
-  >
+  className={
+    page.pathname === '/doctor'
+      ? 'min-h-screen bg-gradient-to-b from-[#8fd0ff] via-sky-100 to-white'
+      : page.pathname === '/search' || page.pathname.startsWith('/doctors/')
+  ? 'min-h-screen bg-gradient-to-b from-[#8fd0ff] via-sky-100 to-white'
+        : ''
+  }
+>
     <Navbar />
 
     <main className={`min-h-[70vh] ${page.pathname === '/' || page.pathname === '/info/contact' ? '' : 'pt-24'}`}>

@@ -9,8 +9,10 @@ import auth from './routes/auth.js';
 import doctors from './routes/doctors.js';
 import appointments from './routes/appointments.js';
 import clinicRoutes, { pub as clinicPublic } from './routes/clinic.js';
+import doctor from './routes/doctor.js';
 import admin from './routes/admin.js';
 import ai from './routes/ai.js';
+import notifications from './routes/notifications.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -25,8 +27,10 @@ app.use('/api/doctors', doctors);
 app.use('/api/appointments', appointments);
 app.use('/api/clinics', clinicPublic);
 app.use('/api/clinic', clinicRoutes);
+app.use('/api/doctor', doctor);
 app.use('/api/admin', admin);
 app.use('/api/ai', ai);
+app.use('/api/notifications', notifications);
 app.use('/api', (_q, res) => res.status(404).json({ ok: false, error: 'Not found' }));
 app.use((e, _req, res, _next) => {
   if (e instanceof ZodError) return res.status(400).json({ ok: false, error: e.issues[0]?.message || 'Validation failed', details: e.issues });
