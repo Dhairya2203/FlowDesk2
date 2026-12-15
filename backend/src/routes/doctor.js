@@ -144,6 +144,52 @@ r.get('/appointments', async (req, res) => {
   res.json({ ok: true, data: rows });
 });
 
+// Doctor's patient directory
+
+// Doctor's patient directory with appointment history
+
+r.get('/patients', async (req, res, next) => {
+  try {
+    const patients = (
+      await pool.query(
+        `SELECT
+           a.patient_name AS name,
+           a.phone,
+           a.email,
+           COUNT(*)::int AS total_appointments,
+           MAX(s.starts_at) AS last_appointment,
+           COUNT(*) FILTER (
+             WHERE a.status = 'completed'
+           )::int AS completed_appointments,
+           COALESCE(
+             json_agg(
+               json_build_object(
+                 'id', a.id,
+                 'status', a.status,
+                 'date', s.starts_at,
+                 'created_at', a.created_at
+               )
+               ORDER BY s.starts_at DESC
+             ),
+             '[]'::json
+           ) AS appointment_history
+         FROM appointments a
+         JOIN slots s ON s.id = a.slot_id
+         WHERE a.doctor_id = $1
+         GROUP BY a.patient_name, a.phone, a.email
+         ORDER BY MAX(s.starts_at) DESC`,
+        [req.doctor.id]
+      )
+    ).rows;
+
+    res.json({ ok: true, data: patients });
+  } catch (e) {
+    next(e);
+  }
+});
+
+
+
 
 // Get available slots for rescheduling an appointment
 r.get('/appointments/:id/available-slots', async (req, res, next) => {
