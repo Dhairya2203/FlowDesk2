@@ -1,17 +1,102 @@
 import { useEffect, useState } from 'react'; import { useNavigate, Link } from 'react-router-dom'; import { Search, MapPin, Star, BadgeCheck, CalendarCheck } from 'lucide-react';
 import Typewriter from '../components/Typewriter.jsx'; import DoctorCard from '../components/DoctorCard.jsx'; import BookingModal from '../components/BookingModal.jsx'; import { api } from '../api.js';
+
 function Showcase({ doctors }) {
-  const [i, setI] = useState(0); const [paused, setPaused] = useState(false);
-  useEffect(() => { if (paused || doctors.length < 2) return; const t = setInterval(() => setI((x) => (x + 1) % doctors.length), 4500); return () => clearInterval(t); }, [paused, doctors.length]);
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused || doctors.length < 2) return;
+
+    const t = setInterval(
+      () => setI((x) => (x + 1) % doctors.length),
+      4500
+    );
+
+    return () => clearInterval(t);
+  }, [paused, doctors.length]);
+
   if (!doctors.length) return null;
+
   const pick = [0, 1, 2].map((k) => doctors[(i + k) % doctors.length]);
-  return (<div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} className="relative mx-auto mt-10 grid max-w-4xl gap-4 md:grid-cols-3">
-    {pick.map((d, k) => (<div key={d.id + '-' + i} className={`glass floaty rounded-3xl p-4 transition-all duration-700 ${k === 1 ? 'md:-translate-y-4' : ''}`} style={{ animationDelay: `${k * 0.8}s` }}>
-      <div className="flex items-center gap-3"><img src={d.photo_url} alt="" className="h-12 w-12 rounded-xl bg-sky-100" /><div><p className="flex items-center gap-1 font-bold">{d.full_name}{d.verified && <BadgeCheck size={14} className="text-flow-blue" />}</p><p className="text-xs text-navy/70">{d.specialties[0]}</p></div></div>
-      <p className="mt-3 flex items-center gap-3 text-sm"><span className="flex items-center gap-1"><Star size={13} className="fill-amber-400 text-amber-400" />{d.rating}</span><span>{d.experience_years} yrs</span><span>₹{d.fee}</span></p>
-      <p className="mt-1 text-xs text-navy/60">{d.clinic_name} · sample data</p></div>))}
-  </div>);
+
+  return (
+    <div
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      className="relative mx-auto mt-10 grid max-w-4xl gap-4 md:grid-cols-3"
+    >
+      {pick.map((d, k) => (
+        <Link
+          key={d.id + '-' + i}
+          to={`/doctors/${d.id}`}
+          aria-label={`View ${d.full_name}'s profile`}
+          className={`glass floaty group block rounded-3xl p-4 transition-all duration-500 hover:-translate-y-2 hover:scale-[1.03] hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flow-blue ${
+            k === 1 ? 'md:-translate-y-4' : ''
+          }`}
+          style={{ animationDelay: `${k * 0.8}s` }}
+        >
+          <div className="flex items-center gap-3">
+            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-sky-100 to-blue-200 text-sm font-extrabold text-flow-blue">
+  <span>
+    {(d.full_name || 'Doctor')
+      .replace(/^Dr\.?\s*/i, '')
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase()}
+  </span>
+
+  {d.photo_url && (
+    <img
+      src={d.photo_url}
+      alt=""
+      className="absolute inset-0 h-full w-full object-cover"
+      onError={(e) => {
+        e.currentTarget.style.display = 'none';
+      }}
+    />
+  )}
+</div>
+
+            <div>
+              <p className="flex items-center gap-1 font-bold">
+                {d.full_name}
+                {d.verified && (
+                  <BadgeCheck size={14} className="text-flow-blue" />
+                )}
+              </p>
+
+              <p className="text-xs text-navy/70">
+                {d.specialties[0]}
+              </p>
+            </div>
+          </div>
+
+          <p className="mt-3 flex items-center gap-3 text-sm">
+            <span className="flex items-center gap-1">
+              <Star size={13} className="fill-amber-400 text-amber-400" />
+              {d.rating}
+            </span>
+            <span>{d.experience_years} yrs</span>
+            <span>₹{d.fee}</span>
+          </p>
+
+          <p className="mt-1 text-xs text-navy/60">
+            {d.clinic_name} · sample data
+          </p>
+
+          <p className="mt-3 text-xs font-semibold text-flow-blue opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+            View doctor profile →
+          </p>
+        </Link>
+      ))}
+    </div>
+  );
 }
+
 export default function Landing() {
   const nav = useNavigate(); const [q, setQ] = useState(''); const [loc, setLoc] = useState('');
   const [doctors, setDoctors] = useState([]); const [specs, setSpecs] = useState([]); const [book, setBook] = useState(null);
