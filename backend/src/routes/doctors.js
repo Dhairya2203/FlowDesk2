@@ -34,6 +34,7 @@ function editDistance(a, b) {
   return dp[a.length][b.length];
 }
 
+
 function getSpecialtyAliases(name) {
   const normalized = normalizeText(name);
   const aliases = new Set([normalized]);
@@ -50,8 +51,23 @@ function getSpecialtyAliases(name) {
     aliases.add(normalized.slice(0, -3) + 'ist');
   }
 
+  const synonymGroups = [
+    ['generalmedicine', 'generalphysician', 'internalmedicine'],
+    ['paediatrics', 'pediatrics', 'pediatrician'],
+    ['gynaecology', 'gynecology', 'gynaecologist', 'gynecologist'],
+    ['orthopedics', 'orthopaedics', 'orthopedist', 'orthopaedic'],
+    ['ent', 'otorhinolaryngology', 'otorhinolaryngologist']
+  ];
+
+  for (const group of synonymGroups) {
+    if (group.includes(normalized)) {
+      group.forEach(alias => aliases.add(alias));
+    }
+  }
+
   return [...aliases];
 }
+
 
 function matchesSpecialty(searchTerm, specialty) {
   const search = normalizeText(searchTerm);
