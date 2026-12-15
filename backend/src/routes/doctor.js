@@ -135,15 +135,169 @@ r.get('/appointments', async (req, res) => {
         s.ends_at
        FROM appointments a
        JOIN slots s ON s.id = a.slot_id
-       WHERE a.doctor_id = $1
-       ORDER BY s.starts_at DESC
-       LIMIT 200`,
+              WHERE a.doctor_id = $1
+       ORDER BY s.starts_at DESC`,
       [req.doctor.id]
     )
   ).rows;
 
   res.json({ ok: true, data: rows });
 });
+
+
+// Get available slots for rescheduling an appointment
+r.get('/appointments/:id/available-slots', async (req, res, next) => {
+  try {
+    const id = z.coerce.number().int().positive().parse(req.params.id);
+    const date = z.string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .parse(req.query.date);
+
+    const appointment = (
+      await pool.query(
+        `SELECT id, status
+         FROM appointments
+         WHERE id = $1 AND doctor_id = $2`,
+        [id, req.doctor.id]
+      )
+    ).rows[0];
+
+    if (!appointment || !['pending', 'confirmed'].includes(appointment.status)) {
+      return res.status(400).json({
+        ok: false,
+        error: 'This appointment cannot be rescheduled'
+      });
+    }
+
+    const slots = (
+      await pool.query(
+        `SELECT s.id, s.starts_at, s.ends_at
+         FROM slots s
+         WHERE s.doctor_id = $1
+           AND (s.starts_at AT TIME ZONE 'Asia/Kolkata')::date = $2::date
+           AND s.starts_at > now()
+           AND NOT EXISTS (
+             SELECT 1
+             FROM appointments a
+             WHERE a.slot_id = s.id
+               AND a.id <> $3
+               AND a.status <> 'cancelled'
+           )
+         ORDER BY s.starts_at`,
+        [req.doctor.id, date, id]
+      )
+    ).rows;
+
+    res.json({ ok: true, data: slots });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Reschedule an appointment
+r.patch('/appointments/:id/reschedule', async (req, res, next) => {
+  const c = await pool.connect();
+
+  try {
+    const id = z.coerce.number().int().positive().parse(req.params.id);
+    const { slotId } = z.object({
+      slotId: z.number().int().positive()
+    }).parse(req.body);
+
+    await c.query('BEGIN');
+
+    const appointment = (
+      await c.query(
+        `SELECT id, status, patient_user_id
+         FROM appointments
+         WHERE id = $1 AND doctor_id = $2
+         FOR UPDATE`,
+        [id, req.doctor.id]
+      )
+    ).rows[0];
+
+    if (!appointment || !['pending', 'confirmed'].includes(appointment.status)) {
+      await c.query('ROLLBACK');
+      return res.status(400).json({
+        ok: false,
+        error: 'This appointment cannot be rescheduled'
+      });
+    }
+
+    const slot = (
+      await c.query(
+        `SELECT id, starts_at
+         FROM slots
+         WHERE id = $1 AND doctor_id = $2
+         FOR UPDATE`,
+        [slotId, req.doctor.id]
+      )
+    ).rows[0];
+
+    if (!slot || new Date(slot.starts_at) <= new Date()) {
+      await c.query('ROLLBACK');
+      return res.status(400).json({
+        ok: false,
+        error: 'Selected slot is unavailable'
+      });
+    }
+
+    const occupied = (
+      await c.query(
+        `SELECT id
+         FROM appointments
+         WHERE slot_id = $1
+           AND id <> $2
+           AND status <> 'cancelled'
+         FOR UPDATE`,
+        [slotId, id]
+      )
+    ).rows[0];
+
+    if (occupied) {
+      await c.query('ROLLBACK');
+      return res.status(409).json({
+        ok: false,
+        error: 'This slot has already been booked'
+      });
+    }
+
+    await c.query(
+      `UPDATE appointments
+       SET slot_id = $1, status = 'confirmed'
+       WHERE id = $2`,
+      [slotId, id]
+    );
+
+    if (appointment.patient_user_id) {
+      await c.query(
+        `INSERT INTO notifications(user_id, message)
+         VALUES($1, $2)`,
+        [
+          appointment.patient_user_id,
+          `Your appointment #${id} has been rescheduled. Please check the new date and time.`
+        ]
+      );
+    }
+
+    await c.query('COMMIT');
+    res.json({ ok: true });
+  } catch (e) {
+    await c.query('ROLLBACK').catch(() => {});
+
+    if (e.code === '23505') {
+      return res.status(409).json({
+        ok: false,
+        error: 'This slot has already been booked'
+      });
+    }
+
+    next(e);
+  } finally {
+    c.release();
+  }
+});
+
 
 // Update appointment status
 r.patch('/appointments/:id', async (req, res, next) => {
