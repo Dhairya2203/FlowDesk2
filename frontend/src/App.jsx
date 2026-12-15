@@ -1,5 +1,9 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
+import DoctorPatients from './pages/DoctorPatients.jsx';
+import DoctorAvailability from './pages/DoctorAvailability.jsx';
+import DoctorAppointments from './pages/DoctorAppointments.jsx';
+import DoctorSection from './pages/DoctorSection.jsx';
 import Navbar from './components/Navbar.jsx'; import Footer from './components/Footer.jsx'; import AIAssistant from './components/AIAssistant.jsx'; import AuthModal from './components/AuthModal.jsx';
 import Landing from './pages/Landing.jsx'; import Search from './pages/Search.jsx'; import DoctorProfile from './pages/DoctorProfile.jsx'; import Info from './pages/Info.jsx';
 import { Login, Register, AdminLogin } from './pages/AuthPages.jsx'; import Dashboard from './pages/Dashboard.jsx'; import RegisterClinic from './pages/RegisterClinic.jsx';
@@ -55,7 +59,7 @@ export default function App() {
   return (
   <div
   className={
-    page.pathname === '/doctor'
+    page.pathname.startsWith('/doctor')
       ? 'min-h-screen bg-gradient-to-b from-[#8fd0ff] via-sky-100 to-white'
       : page.pathname === '/search' || page.pathname.startsWith('/doctors/')
   ? 'min-h-screen bg-gradient-to-b from-[#8fd0ff] via-sky-100 to-white'
@@ -72,6 +76,10 @@ export default function App() {
           <Route path="/dashboard" element={<Guard role="patient"><Dashboard /></Guard>} />
           <Route path="/clinic" element={<Guard role="clinic"><ClinicDashboard /></Guard>} />
           <Route path="/doctor" element={<Guard role="doctor"><DoctorDashboard /></Guard>} />
+          <Route path="/doctor/appointments" element={<Guard role="doctor"><DoctorAppointments /></Guard>} />
+          <Route path="/doctor/availability" element={<Guard role="doctor"><DoctorAvailability /></Guard>} />
+          <Route path="/doctor/patients" element={<Guard role="doctor"><DoctorPatients /></Guard>} />
+          <Route path="/doctor/profile" element={<Guard role="doctor"><DoctorSection /></Guard>} />
           <Route path="/admin" element={<Guard role="admin"><AdminDashboard /></Guard>} />
           <Route path="/info/:slug" element={<Info />} />
           <Route path="*" element={<Navigate to="/" />} />

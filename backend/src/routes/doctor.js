@@ -1,6 +1,7 @@
 
 import { Router } from 'express';
 import { z } from 'zod';
+import { photo } from '../utils/files.js';
 import { pool } from '../config/db.js';
 import { requireAuth } from '../middleware/auth.js';
 import {
@@ -39,6 +40,92 @@ r.use(async (req, res, next) => {
 });
 
 const TZ = "(s.starts_at AT TIME ZONE 'Asia/Kolkata')";
+
+const doctorProfileSchema = z.object({
+  fullName: z.string().trim().min(2).max(100),
+  qualifications: z.string().max(200).default(''),
+  experienceYears: z.coerce.number().int().min(0).max(70),
+  fee: z.coerce.number().int().min(0).max(100000),
+  bio: z.string().max(1000).default(''),
+  photoUrl: z.string().optional(),
+  specialties: z.array(z.string()).min(1).max(4)
+    .refine(names => new Set(names).size === names.length)
+});
+
+// Update doctor profile
+r.put('/profile', async (req, res, next) => {
+  const client = await pool.connect();
+
+  try {
+    const b = doctorProfileSchema.parse(req.body);
+    const p = Object.prototype.hasOwnProperty.call(b, 'photoUrl')
+  ? (b.photoUrl ? photo(b.photoUrl) : null)
+  : req.doctor.photo_url;
+
+    await client.query('BEGIN');
+
+    const specialties = await client.query(
+      `SELECT id
+       FROM specialties
+       WHERE name = ANY($1)`,
+      [b.specialties]
+    );
+
+    if (specialties.rows.length !== b.specialties.length) {
+      await client.query('ROLLBACK');
+
+      return res.status(400).json({
+        ok: false,
+        error: 'One or more selected specialties are invalid'
+      });
+    }
+
+    await client.query(
+      `UPDATE doctors
+       SET full_name = $2,
+           qualifications = $3,
+           experience_years = $4,
+           fee = $5,
+           bio = $6,
+           photo_url = $7
+       WHERE id = $1`,
+      [
+        req.doctor.id,
+        b.fullName,
+        b.qualifications,
+        b.experienceYears,
+        b.fee,
+        b.bio,
+        p
+      ]
+    );
+
+    await client.query(
+      'DELETE FROM doctor_specialties WHERE doctor_id = $1',
+      [req.doctor.id]
+    );
+
+    await client.query(
+      `INSERT INTO doctor_specialties (doctor_id, specialty_id)
+       SELECT $1, id
+       FROM specialties
+       WHERE name = ANY($2)`,
+      [req.doctor.id, b.specialties]
+    );
+
+    await client.query('COMMIT');
+
+    res.json({
+      ok: true,
+      message: 'Profile updated successfully'
+    });
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(e);
+  } finally {
+    client.release();
+  }
+});
 
 // Doctor profile
 r.get('/me', async (req, res) => {
@@ -135,7 +222,7 @@ r.get('/appointments', async (req, res) => {
         s.ends_at
        FROM appointments a
        JOIN slots s ON s.id = a.slot_id
-              WHERE a.doctor_id = $1
+       WHERE a.doctor_id = $1
        ORDER BY s.starts_at DESC`,
       [req.doctor.id]
     )
@@ -144,10 +231,7 @@ r.get('/appointments', async (req, res) => {
   res.json({ ok: true, data: rows });
 });
 
-// Doctor's patient directory
-
 // Doctor's patient directory with appointment history
-
 r.get('/patients', async (req, res, next) => {
   try {
     const patients = (
@@ -187,9 +271,6 @@ r.get('/patients', async (req, res, next) => {
     next(e);
   }
 });
-
-
-
 
 // Get available slots for rescheduling an appointment
 r.get('/appointments/:id/available-slots', async (req, res, next) => {
@@ -344,7 +425,6 @@ r.patch('/appointments/:id/reschedule', async (req, res, next) => {
   }
 });
 
-
 // Update appointment status
 r.patch('/appointments/:id', async (req, res, next) => {
   try {
@@ -420,14 +500,14 @@ r.get('/availability', async (req, res) => {
   ).rows;
 
   const unavailable = (
-  await pool.query(
-    `SELECT to_char(day, 'YYYY-MM-DD') AS day
-     FROM unavailable_dates
-     WHERE doctor_id = $1 AND day >= current_date
-     ORDER BY day`,
-    [req.doctor.id]
-  )
-).rows.map(x => x.day);
+    await pool.query(
+      `SELECT to_char(day, 'YYYY-MM-DD') AS day
+       FROM unavailable_dates
+       WHERE doctor_id = $1 AND day >= current_date
+       ORDER BY day`,
+      [req.doctor.id]
+    )
+  ).rows.map(x => x.day);
 
   res.json({
     ok: true,

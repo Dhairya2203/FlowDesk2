@@ -11,7 +11,11 @@ import {
   Building2,
   Stethoscope,
   LogOut,
-  UserRound
+  UserRound,
+  CalendarDays,
+  Clock3,
+  Users,
+  UserRoundCog
 } from 'lucide-react';
 
 import Logo from './Logo.jsx';
@@ -21,7 +25,7 @@ import { api } from '../api.js';
 const HOME = {
   patient: ['/dashboard', 'My appointments'],
   clinic: ['/clinic', 'Clinic dashboard'],
-  doctor: ['/doctor', 'Doctor dashboard'],
+  doctor: ['/doctor', 'Overview'],
   admin: ['/admin', 'Admin']
 };
 
@@ -137,8 +141,12 @@ export default function Navbar() {
       { label: 'Clinic dashboard', path: '/clinic', icon: LayoutDashboard }
     ],
     doctor: [
-      { label: 'Doctor dashboard', path: '/doctor', icon: Stethoscope }
-    ],
+  { label: 'Overview', path: '/doctor', icon: LayoutDashboard },
+  { label: 'Appointments', path: '/doctor/appointments', icon: CalendarDays },
+  { label: 'Availability', path: '/doctor/availability', icon: Clock3 },
+  { label: 'Patients', path: '/doctor/patients', icon: Users },
+  { label: 'My Profile', path: '/doctor/profile', icon: UserRoundCog }
+],
     admin: [
       { label: 'Admin dashboard', path: '/admin', icon: LayoutDashboard }
     ]
