@@ -9,9 +9,33 @@ import {
   CheckCircle2,
   AlertCircle,
   Pencil,
-  ShieldCheck
+  ShieldCheck,
+  HeartPulse,
+  MapPin,
+  UserRoundPlus
 } from 'lucide-react';
 import { api } from '../api.js';
+
+const emptyProfile = {
+  fullName: '',
+  email: '',
+  phone: '',
+  dateOfBirth: '',
+  gender: '',
+  bloodGroup: '',
+  heightCm: '',
+  weightKg: '',
+  allergies: '',
+  medicalConditions: '',
+  currentMedications: '',
+  emergencyContactName: '',
+  emergencyContactRelationship: '',
+  emergencyContactPhone: '',
+  address: '',
+  city: '',
+  state: '',
+  pincode: ''
+};
 
 const getInitials = (name) =>
   (name || 'Patient')
@@ -22,27 +46,94 @@ const getInitials = (name) =>
     .join('')
     .toUpperCase();
 
+const inputClass =
+  'w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white disabled:opacity-75';
+
+function Field({ label, value, onChange, disabled, type = 'text', placeholder, min, max, step }) {
+  return (
+    <div>
+      <label className="mb-2 block text-sm font-semibold text-slate-700">
+        {label}
+      </label>
+      <input
+        type={type}
+        value={value ?? ''}
+        onChange={onChange}
+        disabled={disabled}
+        placeholder={placeholder}
+        min={min}
+        max={max}
+        step={step}
+        className={inputClass}
+      />
+    </div>
+  );
+}
+
+function TextAreaField({ label, value, onChange, disabled, placeholder }) {
+  return (
+    <div>
+      <label className="mb-2 block text-sm font-semibold text-slate-700">
+        {label}
+      </label>
+      <textarea
+        value={value ?? ''}
+        onChange={onChange}
+        disabled={disabled}
+        placeholder={placeholder}
+        rows={3}
+        className={`${inputClass} resize-y`}
+      />
+    </div>
+  );
+}
+
+function SelectField({ label, value, onChange, disabled, options }) {
+  return (
+    <div>
+      <label className="mb-2 block text-sm font-semibold text-slate-700">
+        {label}
+      </label>
+      <select
+        value={value ?? ''}
+        onChange={onChange}
+        disabled={disabled}
+        className={inputClass}
+      >
+        <option value="">Select {label.toLowerCase()}</option>
+        {options.map((option) => (
+          <option key={option} value={option}>{option}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 export default function PatientProfile() {
-  const [profile, setProfile] = useState({
-    fullName: '',
-    email: '',
-    phone: ''
-  });
+  const [profile, setProfile] = useState(emptyProfile);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
 
+  const loadProfile = async () => {
+    const data = await api('/patient/profile');
+    setProfile({
+      ...emptyProfile,
+      ...data,
+      dateOfBirth: data.dateOfBirth
+        ? String(data.dateOfBirth).slice(0, 10)
+        : '',
+      heightCm: data.heightCm ?? '',
+      weightKg: data.weightKg ?? ''
+    });
+  };
+
   useEffect(() => {
-    const loadProfile = async () => {
+    const load = async () => {
       try {
-        const data = await api('/patient/profile');
-        setProfile({
-          fullName: data.fullName || '',
-          email: data.email || '',
-          phone: data.phone || ''
-        });
+        await loadProfile();
       } catch (e) {
         setError(e.message || 'Unable to load your profile.');
       } finally {
@@ -50,8 +141,15 @@ export default function PatientProfile() {
       }
     };
 
-    loadProfile();
+    load();
   }, []);
+
+  const updateField = (field, value) => {
+    setProfile((current) => ({
+      ...current,
+      [field]: value
+    }));
+  };
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -63,15 +161,20 @@ export default function PatientProfile() {
       const updated = await api('/patient/profile', {
         method: 'PUT',
         body: {
-          fullName: profile.fullName,
-          phone: profile.phone
+          ...profile,
+          heightCm: profile.heightCm === '' ? null : Number(profile.heightCm),
+          weightKg: profile.weightKg === '' ? null : Number(profile.weightKg)
         }
       });
 
       setProfile((current) => ({
         ...current,
-        fullName: updated.fullName,
-        phone: updated.phone || ''
+        ...updated,
+        dateOfBirth: updated.dateOfBirth
+          ? String(updated.dateOfBirth).slice(0, 10)
+          : '',
+        heightCm: updated.heightCm ?? '',
+        weightKg: updated.weightKg ?? ''
       }));
 
       setEditing(false);
@@ -82,6 +185,37 @@ export default function PatientProfile() {
       setSaving(false);
     }
   };
+
+  const cancelEditing = async () => {
+    setEditing(false);
+    setError('');
+    setMessage('');
+
+    try {
+      await loadProfile();
+    } catch (e) {
+      setError(e.message || 'Unable to reload your profile.');
+    }
+  };
+
+  const importantFields = [
+    profile.dateOfBirth,
+    profile.gender,
+    profile.bloodGroup,
+    profile.heightCm,
+    profile.weightKg,
+    profile.allergies,
+    profile.medicalConditions,
+    profile.currentMedications
+  ];
+
+  const completedFields = importantFields.filter(
+    (value) => value !== '' && value !== null && value !== undefined
+  ).length;
+
+  const completion = Math.round(
+    (completedFields / importantFields.length) * 100
+  );
 
   if (loading) {
     return (
@@ -101,7 +235,33 @@ export default function PatientProfile() {
           My Profile
         </h1>
         <p className="mt-2 text-slate-500">
-          Manage your personal information and account details.
+          Manage your personal information and health details.
+        </p>
+      </div>
+
+      <div className="mb-6 overflow-hidden rounded-2xl border border-blue-100 bg-blue-50 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-bold text-slate-900">
+              Complete your health profile
+            </h3>
+            <p className="mt-1 text-sm text-slate-600">
+              Keeping these details updated helps doctors understand your health needs.
+            </p>
+          </div>
+          <span className="text-lg font-extrabold text-blue-700">
+            {completion}%
+          </span>
+        </div>
+        <div className="mt-4 h-2 overflow-hidden rounded-full bg-blue-100">
+          <div
+            className="h-full rounded-full bg-blue-600 transition-all"
+            style={{ width: `${completion}%` }}
+          />
+        </div>
+        <p className="mt-2 text-xs text-slate-500">
+          {completedFields} of {importantFields.length} important health details completed.
+          These details are optional and can be updated anytime.
         </p>
       </div>
 
@@ -131,13 +291,13 @@ export default function PatientProfile() {
         </div>
 
         <form onSubmit={handleSave} className="p-6 sm:p-9">
-          <div className="mb-7 flex items-center justify-between gap-3">
+          <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-lg font-bold text-slate-900">
-                Personal information
+                Profile details
               </h3>
               <p className="mt-1 text-sm text-slate-500">
-                Keep your contact details up to date.
+                Keep your information accurate and up to date.
               </p>
             </div>
 
@@ -171,77 +331,131 @@ export default function PatientProfile() {
             </div>
           )}
 
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
-                Full name
-              </label>
-              <div className="relative">
-                <UserRound className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                <input
-                  required
-                  minLength={2}
-                  maxLength={100}
-                  disabled={!editing}
-                  value={profile.fullName}
-                  onChange={(e) => setProfile({ ...profile, fullName: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white disabled:opacity-75"
-                />
+          <section className="mb-10">
+            <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4">
+              <UserRound className="text-blue-600" size={21} />
+              <div>
+                <h3 className="font-bold text-slate-900">Personal information</h3>
+                <p className="text-xs text-slate-500">Your basic identity and contact details</p>
               </div>
             </div>
 
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
-                Email address
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                <input
-                  disabled
-                  value={profile.email}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-100 py-3.5 pl-12 pr-4 text-sm font-medium text-slate-500 outline-none"
-                />
+            <div className="grid gap-6 sm:grid-cols-2">
+              <Field label="Full name" value={profile.fullName} disabled={!editing}
+                onChange={(e) => updateField('fullName', e.target.value)} />
+              <Field label="Email address" value={profile.email} disabled
+                onChange={() => {}} />
+              <Field label="Phone number" value={profile.phone} disabled={!editing}
+                onChange={(e) => updateField('phone', e.target.value)}
+                placeholder="Enter your phone number" />
+              <Field label="Date of birth" type="date" value={profile.dateOfBirth}
+                disabled={!editing}
+                onChange={(e) => updateField('dateOfBirth', e.target.value)} />
+              <SelectField label="Gender" value={profile.gender} disabled={!editing}
+                onChange={(e) => updateField('gender', e.target.value)}
+                options={['Male', 'Female', 'Other', 'Prefer not to say']} />
+            </div>
+          </section>
+
+          <section className="mb-10">
+            <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4">
+              <HeartPulse className="text-rose-500" size={21} />
+              <div>
+                <h3 className="font-bold text-slate-900">Health information</h3>
+                <p className="text-xs text-slate-500">Important details that can help your doctor</p>
               </div>
-              <p className="mt-2 text-xs text-slate-400">
-                Email address cannot be changed here.
-              </p>
             </div>
 
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
-                Phone number
-              </label>
-              <div className="relative">
-                <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                <input
+            <div className="grid gap-6 sm:grid-cols-2">
+              <SelectField label="Blood group" value={profile.bloodGroup} disabled={!editing}
+                onChange={(e) => updateField('bloodGroup', e.target.value)}
+                options={['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']} />
+              <Field label="Height (cm)" type="number" min="1" max="300" step="0.1"
+                value={profile.heightCm} disabled={!editing}
+                onChange={(e) => updateField('heightCm', e.target.value)}
+                placeholder="e.g. 170" />
+              <Field label="Weight (kg)" type="number" min="1" max="500" step="0.1"
+                value={profile.weightKg} disabled={!editing}
+                onChange={(e) => updateField('weightKg', e.target.value)}
+                placeholder="e.g. 65" />
+              <div className="sm:col-span-2">
+                <TextAreaField label="Allergies" value={profile.allergies}
                   disabled={!editing}
-                  type="tel"
-                  maxLength={20}
-                  value={profile.phone}
-                  onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
-                  placeholder="Enter your phone number"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-400 focus:bg-white disabled:opacity-75"
-                />
+                  onChange={(e) => updateField('allergies', e.target.value)}
+                  placeholder="Mention any known allergies, or write 'None'." />
+              </div>
+              <div className="sm:col-span-2">
+                <TextAreaField label="Existing medical conditions" value={profile.medicalConditions}
+                  disabled={!editing}
+                  onChange={(e) => updateField('medicalConditions', e.target.value)}
+                  placeholder="Mention conditions such as diabetes, asthma, etc." />
+              </div>
+              <div className="sm:col-span-2">
+                <TextAreaField label="Current medications" value={profile.currentMedications}
+                  disabled={!editing}
+                  onChange={(e) => updateField('currentMedications', e.target.value)}
+                  placeholder="List medicines you currently take, if any." />
               </div>
             </div>
-          </div>
+          </section>
+
+          <section className="mb-10">
+            <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4">
+              <UserRoundPlus className="text-blue-600" size={21} />
+              <div>
+                <h3 className="font-bold text-slate-900">Emergency contact</h3>
+                <p className="text-xs text-slate-500">Someone who can be contacted in an emergency</p>
+              </div>
+            </div>
+
+            <div className="grid gap-6 sm:grid-cols-2">
+              <Field label="Contact person's name" value={profile.emergencyContactName}
+                disabled={!editing}
+                onChange={(e) => updateField('emergencyContactName', e.target.value)}
+                placeholder="Full name" />
+              <Field label="Relationship" value={profile.emergencyContactRelationship}
+                disabled={!editing}
+                onChange={(e) => updateField('emergencyContactRelationship', e.target.value)}
+                placeholder="e.g. Parent, spouse, sibling" />
+              <Field label="Emergency contact phone" type="tel"
+                value={profile.emergencyContactPhone} disabled={!editing}
+                onChange={(e) => updateField('emergencyContactPhone', e.target.value)}
+                placeholder="Phone number" />
+            </div>
+          </section>
+
+          <section>
+            <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4">
+              <MapPin className="text-blue-600" size={21} />
+              <div>
+                <h3 className="font-bold text-slate-900">Address</h3>
+                <p className="text-xs text-slate-500">Your residential address</p>
+              </div>
+            </div>
+
+            <div className="grid gap-6 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <Field label="Street address" value={profile.address} disabled={!editing}
+                  onChange={(e) => updateField('address', e.target.value)}
+                  placeholder="House number, street, area" />
+              </div>
+              <Field label="City" value={profile.city} disabled={!editing}
+                onChange={(e) => updateField('city', e.target.value)} />
+              <Field label="State" value={profile.state} disabled={!editing}
+                onChange={(e) => updateField('state', e.target.value)} />
+              <Field label="PIN code" value={profile.pincode} disabled={!editing}
+                onChange={(e) => updateField('pincode', e.target.value)}
+                placeholder="e.g. 390001" />
+            </div>
+          </section>
 
           {editing && (
             <div className="mt-9 flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-6">
               <button
                 type="button"
                 disabled={saving}
-                onClick={async () => {
-                  setEditing(false);
-                  setError('');
-                  const data = await api('/patient/profile');
-                  setProfile({
-                    fullName: data.fullName || '',
-                    email: data.email || '',
-                    phone: data.phone || ''
-                  });
-                }}
-                className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+                onClick={cancelEditing}
+                className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-60"
               >
                 Cancel
               </button>
