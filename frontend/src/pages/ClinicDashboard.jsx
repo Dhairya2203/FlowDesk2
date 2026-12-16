@@ -2,6 +2,7 @@
 import { PasswordInput } from './AuthPages.jsx';
 import { useEffect, useState } from 'react';
 import { useLocation, Navigate, Link } from 'react-router-dom';
+import ClinicAppointments from './ClinicAppointments.jsx';
 import { api } from '../api.js';
 import {
   CalendarDays,
@@ -1426,7 +1427,7 @@ export default function ClinicDashboard() {
         )}
 
         {page.id === 'appointments' && (
-          <Appointments doctors={doctors} flash={flash} />
+           <ClinicAppointments doctors={doctors} flash={flash} />
         )}
 
         {page.id === 'doctors' && (
