@@ -9,9 +9,9 @@ import {
   BriefcaseMedical,
   Pencil,
   Trash2,
-  X,
   UserRound,
-  LoaderCircle
+  LoaderCircle,
+  AlertTriangle
 } from 'lucide-react';
 import { api } from '../api.js';
 import { PasswordInput } from './AuthPages.jsx';
@@ -35,6 +35,8 @@ export default function ClinicDoctors({ doctors, specs, reload, flash }) {
   const [search, setSearch] = useState('');
   const [specialtyFilter, setSpecialtyFilter] = useState('all');
   const [saving, setSaving] = useState(false);
+  const [deletingDoctor, setDeletingDoctor] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const specialtyCount = new Set(
     doctors.flatMap((d) => d.specialties || [])
@@ -115,20 +117,27 @@ export default function ClinicDoctors({ doctors, specs, reload, flash }) {
     }
   };
 
-  const remove = async (doctor) => {
-    if (!confirm(
-      `Remove ${doctor.full_name}? Their upcoming appointments will be cancelled.`
-    )) return;
+  const remove = (doctor) => {
+    setDeletingDoctor(doctor);
+  };
+
+  const confirmRemove = async () => {
+    if (!deletingDoctor || deleting) return;
+
+    setDeleting(true);
 
     try {
-      await api(`/clinic/doctors/${doctor.id}`, {
+      await api(`/clinic/doctors/${deletingDoctor.id}`, {
         method: 'DELETE'
       });
 
       flash('Doctor removed successfully.');
+      setDeletingDoctor(null);
       reload();
     } catch (error) {
       flash(error.message);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -211,10 +220,10 @@ export default function ClinicDoctors({ doctors, specs, reload, flash }) {
           <div className="relative flex-1">
             <Search
               size={18}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-navy/40"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-navy/40"
             />
             <input
-              className="input pl-10"
+              className="input !pl-12"
               placeholder="Search doctors, qualifications or specialties..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -548,6 +557,66 @@ export default function ClinicDoctors({ doctors, specs, reload, flash }) {
               </button>
             </div>
           </form>
+        </Modal>
+      )}
+
+      {deletingDoctor && (
+        <Modal
+          title="Remove doctor?"
+          onClose={() => !deleting && setDeletingDoctor(null)}
+        >
+          <div className="text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+              <AlertTriangle size={30} />
+            </div>
+
+            <h3 className="mt-4 text-lg font-extrabold text-navy">
+              Are you sure?
+            </h3>
+
+            <p className="mt-2 text-sm leading-relaxed text-navy/60">
+              You are about to remove{' '}
+              <span className="font-bold text-navy">
+                {deletingDoctor.full_name}
+              </span>{' '}
+              from your clinic.
+            </p>
+
+            <div className="mt-4 rounded-xl border border-red-100 bg-red-50 p-3 text-left text-sm text-red-700">
+              Their upcoming appointments will also be cancelled.
+              This action cannot be undone.
+            </div>
+
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeletingDoctor(null)}
+                className="btn-ghost flex-1"
+              >
+                Keep doctor
+              </button>
+
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={confirmRemove}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {deleting ? (
+                  <>
+                    <LoaderCircle size={16} className="animate-spin" />
+                    Removing...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={16} />
+                    Remove doctor
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
         </Modal>
       )}
     </div>
