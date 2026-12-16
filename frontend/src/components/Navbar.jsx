@@ -13,6 +13,7 @@ import {
   CalendarDays,
   Clock3,
   Users,
+  Stethoscope,
   UserRoundCog
 } from 'lucide-react';
 
@@ -142,7 +143,11 @@ export default function Navbar() {
        { label: 'My Profile', path: '/patient/profile', icon: UserRoundCog }
     ],
     clinic: [
-      { label: 'Clinic dashboard', path: '/clinic', icon: LayoutDashboard }
+       { label: 'Overview', path: '/clinic', icon: LayoutDashboard },
+       { label: 'Appointments', path: '/clinic/appointments', icon: CalendarDays },
+       { label: 'Doctors', path: '/clinic/doctors', icon: Stethoscope },
+       { label: 'Availability', path: '/clinic/availability', icon: Clock3 },
+       { label: 'Clinic Profile', path: '/clinic/profile', icon: Building2 }
     ],
     doctor: [
       { label: 'Overview', path: '/doctor', icon: LayoutDashboard },

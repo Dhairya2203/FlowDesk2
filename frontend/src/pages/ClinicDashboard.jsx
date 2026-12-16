@@ -1,5 +1,17 @@
 import { PasswordInput } from './AuthPages.jsx';
-import { useEffect, useState } from 'react'; import { api } from '../api.js'; import { Badge, Tabs, Modal, Field, Stat, Flash, Empty, when, readFile } from '../components/ui.jsx';
+import { useEffect, useState } from 'react';
+import { useLocation, Navigate } from 'react-router-dom';
+import { api } from '../api.js';
+import {
+  Badge,
+  Modal,
+  Field,
+  Stat,
+  Flash,
+  Empty,
+  when,
+  readFile
+} from '../components/ui.jsx';
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function Overview({ data }) {
@@ -129,14 +141,99 @@ function Profile({ flash, reload }) {
     {err && <p role="alert" className="text-sm text-red-600 sm:col-span-2">{err}</p>}<button className="btn-primary sm:col-span-2">Save profile</button></form>);
 }
 
+
 export default function ClinicDashboard() {
-  const [tab, setTab] = useState('Overview'); const [data, setData] = useState(null); const [doctors, setDoctors] = useState([]); const [specs, setSpecs] = useState([]); const [msg, setMsg] = useState('');
-  const flash = (m) => { setMsg(m); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-  const reload = () => { api('/clinic/dashboard').then(setData).catch((e) => flash(e.message)); api('/clinic/doctors').then(setDoctors); };
-  useEffect(() => { reload(); api('/doctors/specialties').then(setSpecs); }, []);
-  if (!data) return <div className="mx-auto mt-10 h-48 max-w-5xl animate-pulse rounded-3xl bg-slate-100" />;
-  return (<div className="mx-auto max-w-5xl px-4 py-8"><div className="mb-4 flex items-center gap-3"><h1 className="text-2xl font-extrabold">{data.clinic.name}</h1><Badge s={data.clinic.status} /></div>
-    <Flash msg={msg} /><Tabs tabs={['Overview', 'Appointments', 'Doctors', 'Availability', 'Clinic profile']} value={tab} onChange={setTab} />
-    <div className="mt-5">{tab === 'Overview' && <Overview data={data} />}{tab === 'Appointments' && <Appointments doctors={doctors} flash={flash} />}
-      {tab === 'Doctors' && <Doctors doctors={doctors} specs={specs} reload={reload} flash={flash} />}{tab === 'Availability' && <Availability doctors={doctors} flash={flash} />}{tab === 'Clinic profile' && <Profile flash={flash} reload={reload} />}</div></div>);
+  const location = useLocation();
+
+  const [data, setData] = useState(null);
+  const [doctors, setDoctors] = useState([]);
+  const [specs, setSpecs] = useState([]);
+  const [msg, setMsg] = useState('');
+
+  const pages = {
+    '/clinic': { title: 'Overview', id: 'overview' },
+    '/clinic/appointments': { title: 'Appointments', id: 'appointments' },
+    '/clinic/doctors': { title: 'Doctors', id: 'doctors' },
+    '/clinic/availability': { title: 'Availability', id: 'availability' },
+    '/clinic/profile': { title: 'Clinic Profile', id: 'profile' }
+  };
+
+  const currentPath =
+    location.pathname.replace(/\/+$/, '') || '/clinic';
+
+  const page = pages[currentPath];
+
+  const flash = (m) => {
+    setMsg(m);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const reload = () => {
+    api('/clinic/dashboard')
+      .then(setData)
+      .catch((e) => flash(e.message));
+
+    api('/clinic/doctors').then(setDoctors);
+  };
+
+  useEffect(() => {
+    reload();
+    api('/doctors/specialties').then(setSpecs);
+  }, []);
+
+  if (!page) {
+    return <Navigate to="/clinic" replace />;
+  }
+
+  if (!data) {
+    return (
+      <div className="mx-auto mt-10 h-48 max-w-5xl animate-pulse rounded-3xl bg-slate-100" />
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-8">
+      <div className="mb-4">
+        <h1 className="text-2xl font-extrabold">
+          {page.title}
+        </h1>
+        <p className="mt-1 text-sm text-navy/60">
+          {data.clinic.name}
+        </p>
+        <div className="mt-2">
+          <Badge s={data.clinic.status} />
+        </div>
+      </div>
+
+      <Flash msg={msg} />
+
+      <div className="mt-5">
+        {page.id === 'overview' && (
+          <Overview data={data} />
+        )}
+
+        {page.id === 'appointments' && (
+          <Appointments doctors={doctors} flash={flash} />
+        )}
+
+        {page.id === 'doctors' && (
+          <Doctors
+            doctors={doctors}
+            specs={specs}
+            reload={reload}
+            flash={flash}
+          />
+        )}
+
+        {page.id === 'availability' && (
+          <Availability doctors={doctors} flash={flash} />
+        )}
+
+        {page.id === 'profile' && (
+          <Profile flash={flash} reload={reload} />
+        )}
+      </div>
+    </div>
+  );
 }
+

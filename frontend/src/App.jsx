@@ -83,7 +83,7 @@ export default function App() {
                 </Guard>
              }
           />
-          <Route path="/clinic" element={<Guard role="clinic"><ClinicDashboard /></Guard>} />
+          <Route path="/clinic/*" element={<Guard role="clinic"><ClinicDashboard /></Guard>} />
           <Route path="/doctor" element={<Guard role="doctor"><DoctorDashboard /></Guard>} />
           <Route path="/doctor/appointments" element={<Guard role="doctor"><DoctorAppointments /></Guard>} />
           <Route path="/doctor/availability" element={<Guard role="doctor"><DoctorAvailability /></Guard>} />
