@@ -5,15 +5,13 @@ import {
   MapPin,
   Phone,
   Mail,
-  Globe,
   Camera,
   Save,
   LoaderCircle,
   CheckCircle2,
   AlertCircle,
   X,
-  ImagePlus,
-  FileText
+  ImagePlus
 } from 'lucide-react';
 import { api } from '../api.js';
 import { Badge, Field, readFile } from '../components/ui.jsx';
@@ -177,11 +175,9 @@ export default function ClinicProfile({ flash, reload }) {
               <p className="text-xs font-bold uppercase tracking-wider text-flow-blue">
                 Clinic settings
               </p>
-
               <h2 className="mt-1 break-words text-xl font-extrabold text-navy sm:text-2xl">
                 {clinic.name}
               </h2>
-
               <p className="mt-1 text-sm text-navy/50">
                 Manage your clinic's public information.
               </p>
@@ -507,8 +503,8 @@ export default function ClinicProfile({ flash, reload }) {
         </div>
       </section>
 
-      {/* Save */}
-      <div className="sticky bottom-4 z-10 flex flex-col justify-between gap-3 rounded-2xl border border-navy/10 bg-white/95 p-4 shadow-lg backdrop-blur sm:flex-row sm:items-center">
+      {/* Save bar - normal page content at the very bottom */}
+      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-navy/10 bg-white p-4 shadow-lg sm:flex-row sm:items-center">
         <div>
           <p className="text-sm font-bold text-navy">Ready to update?</p>
           <p className="mt-1 text-xs text-navy/50">
