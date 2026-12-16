@@ -1,6 +1,7 @@
 
 import { PasswordInput } from './AuthPages.jsx';
 import { useEffect, useState } from 'react';
+import ClinicDoctors from './ClinicDoctors.jsx';
 import { useLocation, Navigate, Link } from 'react-router-dom';
 import ClinicAppointments from './ClinicAppointments.jsx';
 import { api } from '../api.js';
@@ -1431,12 +1432,12 @@ export default function ClinicDashboard() {
         )}
 
         {page.id === 'doctors' && (
-          <Doctors
-            doctors={doctors}
-            specs={specs}
-            reload={reload}
-            flash={flash}
-          />
+           <ClinicDoctors
+           doctors={doctors}
+           specs={specs}
+           reload={reload}
+           flash={flash}
+           />
         )}
 
         {page.id === 'availability' && (
