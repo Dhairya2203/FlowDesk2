@@ -63,6 +63,47 @@ const getInitials = (name) => {
     .toUpperCase();
 };
 
+const levenshteinDistance = (a, b) => {
+  const dp = Array.from(
+    { length: a.length + 1 },
+    () => Array(b.length + 1).fill(0)
+  );
+
+  for (let i = 0; i <= a.length; i++) dp[i][0] = i;
+  for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      dp[i][j] = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+    }
+  }
+
+  return dp[a.length][b.length];
+};
+
+const fuzzyMatch = (value, query) => {
+  const text = (value || '').toLowerCase();
+  const queryWords = query.toLowerCase().trim().split(/\s+/);
+  const valueWords = text.split(/[\s,.-]+/);
+
+  return queryWords.every((queryWord) =>
+    text.includes(queryWord) ||
+    valueWords.some((word) => {
+      if (word.includes(queryWord)) return true;
+      if (queryWord.length < 4) return false;
+
+      return (
+        levenshteinDistance(queryWord, word) <=
+        (queryWord.length >= 8 ? 2 : 1)
+      );
+    })
+  );
+};
+
 export default function Dashboard() {
   const { user } = useAuth();
 
@@ -84,6 +125,8 @@ export default function Dashboard() {
   const [patient, setPatient] = useState(null);
   const [activeTab, setActiveTab] = useState('all');
   const [appointmentSearch, setAppointmentSearch] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
 
   const load = async () => {
   try {
@@ -318,14 +361,26 @@ export default function Dashboard() {
       return false;
     }
 
-    const search = appointmentSearch.trim().toLowerCase();
+    const appointmentDate = new Date(appointment.starts_at);
 
-    if (!search) return true;
+if (dateFrom) {
+  const from = new Date(`${dateFrom}T00:00:00`);
+  if (appointmentDate < from) return false;
+}
 
-    return (
-      (appointment.doctor || '').toLowerCase().includes(search) ||
-      (appointment.clinic || '').toLowerCase().includes(search)
-    );
+if (dateTo) {
+  const to = new Date(`${dateTo}T23:59:59.999`);
+  if (appointmentDate > to) return false;
+}
+
+const search = appointmentSearch.trim().toLowerCase();
+
+if (!search) return true;
+
+return (
+  (appointment.doctor || '').toLowerCase().includes(search) ||
+  (appointment.clinic || '').toLowerCase().includes(search)
+);
   })
   .sort(
     (a, b) => new Date(b.starts_at) - new Date(a.starts_at)
@@ -782,7 +837,49 @@ export default function Dashboard() {
     </p>
   )}
 </div>
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+  <div>
+    <label className="mb-2 block text-xs font-semibold text-navy/60">
+      From date
+    </label>
+    <input
+      type="date"
+      value={dateFrom}
+      max={dateTo || undefined}
+      onChange={(e) => setDateFrom(e.target.value)}
+      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-navy outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+    />
+  </div>
 
+  <div>
+    <label className="mb-2 block text-xs font-semibold text-navy/60">
+      To date
+    </label>
+    <input
+      type="date"
+      value={dateTo}
+      min={dateFrom || undefined}
+      onChange={(e) => setDateTo(e.target.value)}
+      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-navy outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+    />
+  </div>
+</div>
+
+{(appointmentSearch || dateFrom || dateTo) && (
+  <div className="mt-3 flex justify-end">
+    <button
+      type="button"
+      onClick={() => {
+        setAppointmentSearch('');
+        setDateFrom('');
+        setDateTo('');
+      }}
+      className="rounded-xl px-4 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-50"
+    >
+      Clear all filters
+    </button>
+  </div>
+)}
               <div className="mt-6 flex flex-wrap gap-2 border-b border-slate-100 pb-4">
                 {[
                   ['all', 'All', list.length],
