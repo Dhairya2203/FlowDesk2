@@ -17,12 +17,12 @@ import patient from './routes/patient.js';
 
 const app = express();
 app.set('trust proxy', 1);
-app.use('/api/patient', patient);
 app.use(helmet());
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || false, credentials: true })); // same-origin on Vercel needs no CORS
 app.use(express.json({ limit: '2mb' }));
 app.use(cookieParser());
 app.use(optionalAuth);
+app.use('/api/patient', patient);
 app.get('/api/health', (_q, res) => res.json({ ok: true }));
 app.use('/api/auth', auth);
 app.use('/api/doctors', doctors);

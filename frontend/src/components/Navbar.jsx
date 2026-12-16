@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   Bell,
   Menu,
@@ -44,6 +44,10 @@ export default function Navbar() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  useEffect(() => {
+     setMenuOpen(false);
+     setNotificationsOpen(false);
+  }, [loc.pathname]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -431,26 +435,48 @@ export default function Navbar() {
 
             <div className="space-y-1">
               {items.map((item) => {
-                const Icon = item.icon;
+  const Icon = item.icon;
 
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    state={
-                      item.path.startsWith('/login') ||
-                      item.path.startsWith('/clinic-login') ||
-                      item.path.startsWith('/register-clinic')
-                        ? { bg: loc }
-                        : undefined
-                    }
-                    onClick={() => setMenuOpen(false)}
-                    tabIndex={menuOpen ? 0 : -1}
-                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-700 transition hover:bg-sky-50 hover:text-sky-800"
-                  >
-                    <Icon size={19} />
-                    {item.label}
-                  </Link>
+  const isCurrent =
+    displayLocation.pathname === item.path ||
+    (item.path === '/search' &&
+      displayLocation.pathname.startsWith('/doctors/'));
+
+  return (
+                  <NavLink
+  key={item.path}
+  to={item.path}
+  end
+  state={
+    item.path.startsWith('/login') ||
+    item.path.startsWith('/clinic-login') ||
+    item.path.startsWith('/register-clinic')
+      ? { bg: loc }
+      : undefined
+  }
+  onClick={() => setMenuOpen(false)}
+  tabIndex={menuOpen ? 0 : -1}
+  className={({ isActive }) =>
+  `relative flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-all duration-200 ${
+    isActive || isCurrent
+      ? 'bg-sky-100 text-sky-800 shadow-sm'
+      : 'text-slate-700 hover:bg-sky-50 hover:text-sky-800'
+  }`
+}
+>
+  {() => (
+    <>
+      {isCurrent && (
+        <span className="absolute left-0 top-2 bottom-2 w-1 rounded-full bg-blue-600" />
+      )}
+      <Icon size={19} />
+      {item.label}
+      {isCurrent && (
+        <span className="ml-auto h-2 w-2 rounded-full bg-blue-600" />
+      )}
+    </>
+  )}
+</NavLink>
                 );
               })}
             </div>

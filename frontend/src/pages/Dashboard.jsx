@@ -83,6 +83,7 @@ export default function Dashboard() {
   const [actionLoading, setActionLoading] = useState(false);
   const [patient, setPatient] = useState(null);
   const [activeTab, setActiveTab] = useState('all');
+  const [appointmentSearch, setAppointmentSearch] = useState('');
 
   const load = async () => {
   try {
@@ -303,12 +304,30 @@ export default function Dashboard() {
     }
   };
 
-  const filteredAppointments = (list || []).filter((appointment) => {
-    if (activeTab === 'upcoming') return upcoming.includes(appointment);
-    if (activeTab === 'completed') return appointment.status === 'completed';
-    if (activeTab === 'cancelled') return appointment.status === 'cancelled';
-    return true;
-  }).sort(
+  const filteredAppointments = (list || [])
+  .filter((appointment) => {
+    if (activeTab === 'upcoming' && !upcoming.includes(appointment)) {
+      return false;
+    }
+
+    if (activeTab === 'completed' && appointment.status !== 'completed') {
+      return false;
+    }
+
+    if (activeTab === 'cancelled' && appointment.status !== 'cancelled') {
+      return false;
+    }
+
+    const search = appointmentSearch.trim().toLowerCase();
+
+    if (!search) return true;
+
+    return (
+      (appointment.doctor || '').toLowerCase().includes(search) ||
+      (appointment.clinic || '').toLowerCase().includes(search)
+    );
+  })
+  .sort(
     (a, b) => new Date(b.starts_at) - new Date(a.starts_at)
   );
 
@@ -728,6 +747,41 @@ export default function Dashboard() {
   {refreshing ? 'Refreshing...' : 'Refresh'}
 </button>
               </div>
+              
+              <div className="mt-6">
+  <div className="relative">
+    <Search
+      size={19}
+      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+    />
+
+    <input
+      type="text"
+      value={appointmentSearch}
+      onChange={(e) => setAppointmentSearch(e.target.value)}
+      placeholder="Search by doctor or clinic name..."
+      className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-12 text-sm text-navy outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+    />
+
+    {appointmentSearch && (
+      <button
+        type="button"
+        onClick={() => setAppointmentSearch('')}
+        aria-label="Clear appointment search"
+        className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700"
+      >
+        <X size={17} />
+      </button>
+    )}
+  </div>
+
+  {appointmentSearch.trim() && (
+    <p className="mt-2 text-xs font-medium text-navy/50">
+      {filteredAppointments.length} matching appointment
+      {filteredAppointments.length !== 1 ? 's' : ''} found
+    </p>
+  )}
+</div>
 
               <div className="mt-6 flex flex-wrap gap-2 border-b border-slate-100 pb-4">
                 {[
