@@ -244,13 +244,17 @@ export default function DoctorSection() {
     }
   }
 
-  const initials = (doctor?.fullName || 'Doctor')
-    .split(' ')
-    .filter(Boolean)
-    .map(word => word[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+  const displayName = (doctor?.fullName || 'Doctor')
+  .replace(/^Dr\.?\s*/i, '')
+  .trim();
+
+const initials = displayName
+  .split(' ')
+  .filter(Boolean)
+  .map(word => word[0])
+  .slice(0, 2)
+  .join('')
+  .toUpperCase();
 
   if (loading) {
     return (
@@ -382,7 +386,7 @@ export default function DoctorSection() {
             </p>
 
             <h2 className="text-2xl sm:text-3xl font-bold">
-              Dr. {doctor.fullName}
+              {displayName}
             </h2>
 
             <p className="text-blue-100 mt-2">
@@ -455,7 +459,7 @@ export default function DoctorSection() {
                 Full Name
               </p>
               <p className="font-semibold text-slate-800">
-                Dr. {doctor.fullName}
+                {displayName}
               </p>
             </div>
 
