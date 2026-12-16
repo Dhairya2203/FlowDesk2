@@ -221,14 +221,14 @@ r.get('/appointments', async (req, res) => {
         a.created_at,
         s.starts_at,
         s.ends_at,
-        p.date_of_birth AS patient_date_of_birth,
-        p.gender AS patient_gender,
-        p.blood_group AS patient_blood_group,
-        p.height_cm AS patient_height_cm,
-        p.weight_kg AS patient_weight_kg,
-        p.allergies AS patient_allergies,
-        p.medical_conditions AS patient_medical_conditions,
-        p.current_medications AS patient_current_medications
+        COALESCE(a.patient_date_of_birth, p.date_of_birth) AS patient_date_of_birth,
+        COALESCE(a.patient_gender, p.gender) AS patient_gender,
+        COALESCE(a.patient_blood_group, p.blood_group) AS patient_blood_group,
+        COALESCE(a.patient_height_cm, p.height_cm) AS patient_height_cm,
+        COALESCE(a.patient_weight_kg, p.weight_kg) AS patient_weight_kg,
+        COALESCE(a.patient_allergies, p.allergies) AS patient_allergies,
+        COALESCE(a.patient_medical_conditions, p.medical_conditions) AS patient_medical_conditions,
+        COALESCE(a.patient_current_medications, p.current_medications) AS patient_current_medications
        FROM appointments a
        JOIN slots s ON s.id = a.slot_id
        LEFT JOIN patients p ON p.user_id = a.patient_user_id

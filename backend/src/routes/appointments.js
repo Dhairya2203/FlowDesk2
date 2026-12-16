@@ -11,15 +11,52 @@ const LIST = `SELECT a.id,a.doctor_id,a.status,a.patient_name,s.starts_at,s.ends
 r.post('/', async (req, res, next) => {
   const c = await pool.connect();
   try {
-    const b = z.object({ slotId: z.number().int(), patientName: z.string().min(2), phone: z.string().min(7), email: z.string().email() }).parse(req.body);
+    const optionalText = (max = 500) =>
+  z.preprocess(
+    (value) => value === '' || value === undefined ? null : value,
+    z.string().trim().max(max).nullable()
+  );
+
+const optionalNumber = (max) =>
+  z.preprocess(
+    (value) => value === '' || value === undefined || value === null
+      ? null
+      : Number(value),
+    z.number().positive().max(max).nullable()
+  );
+
+const b = z.object({
+  slotId: z.number().int(),
+  patientName: z.string().trim().min(2),
+  phone: z.string().min(7),
+  email: z.string().email(),
+  patientDateOfBirth: optionalText(10),
+  patientGender: optionalText(30),
+  patientBloodGroup: optionalText(5),
+  patientHeightCm: optionalNumber(300),
+  patientWeightKg: optionalNumber(500),
+  patientAllergies: optionalText(),
+  patientMedicalConditions: optionalText(),
+  patientCurrentMedications: optionalText()
+}).parse(req.body);
     await c.query('BEGIN');
     const slot = (await c.query('SELECT id, doctor_id, starts_at FROM slots WHERE id=$1 FOR UPDATE', [b.slotId])).rows[0];
     if (!slot || new Date(slot.starts_at) <= new Date()) { await c.query('ROLLBACK'); return res.status(400).json({ ok: false, error: 'Slot unavailable' }); }
     
 const a = (await c.query(
   `INSERT INTO appointments
-   (slot_id, doctor_id, patient_user_id, patient_name, phone, email)
-   VALUES($1, $2, $3, $4, $5, $6)
+   (
+     slot_id, doctor_id, patient_user_id,
+     patient_name, phone, email,
+     patient_date_of_birth, patient_gender,
+     patient_blood_group, patient_height_cm,
+     patient_weight_kg, patient_allergies,
+     patient_medical_conditions, patient_current_medications
+   )
+   VALUES (
+     $1, $2, $3, $4, $5, $6,
+     $7, $8, $9, $10, $11, $12, $13, $14
+   )
    RETURNING id, status`,
   [
     slot.id,
@@ -27,7 +64,15 @@ const a = (await c.query(
     req.user?.role === 'patient' ? req.user.id : null,
     b.patientName,
     b.phone,
-    b.email
+    b.email,
+    b.patientDateOfBirth || null,
+    b.patientGender,
+    b.patientBloodGroup,
+    b.patientHeightCm,
+    b.patientWeightKg,
+    b.patientAllergies,
+    b.patientMedicalConditions,
+    b.patientCurrentMedications
   ]
 )).rows[0];
 

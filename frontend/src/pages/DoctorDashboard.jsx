@@ -29,6 +29,32 @@ const formatDate = (value) =>
     minute: '2-digit'
   });
 
+const calculateAge = (dateOfBirth) => {
+  if (!dateOfBirth) return null;
+
+  const birthDate = new Date(
+    `${String(dateOfBirth).slice(0, 10)}T00:00:00`
+  );
+
+  if (Number.isNaN(birthDate.getTime()) || birthDate > new Date()) {
+    return null;
+  }
+
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+
+  const monthDifference = today.getMonth() - birthDate.getMonth();
+
+  if (
+    monthDifference < 0 ||
+    (monthDifference === 0 && today.getDate() < birthDate.getDate())
+  ) {
+    age--;
+  }
+
+  return age;
+};
+
 const formatCurrency = (value) =>
   new Intl.NumberFormat('en-IN', {
     style: 'currency',
@@ -478,37 +504,96 @@ export default function DoctorDashboard() {
 
               {upcomingAppointments.length > 0 ? (
                 <div className="mt-6 divide-y divide-slate-100">
-                  {upcomingAppointments.map((appointment) => (
-                    <div
-                      key={appointment.id}
-                      className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 font-bold text-blue-600">
-                          {appointment.patient_name?.charAt(0)?.toUpperCase() || 'P'}
-                        </div>
+                  {upcomingAppointments.map((appointment) => {
+                    const age = calculateAge(appointment.patient_date_of_birth);
 
-                        <div className="min-w-0">
-                          <p className="truncate font-bold text-navy">
-                            {appointment.patient_name}
-                          </p>
-                          <p className="mt-1 text-xs text-navy/50">
-                            {formatDate(appointment.starts_at)}
-                          </p>
-                        </div>
-                      </div>
+                    const healthDetails = [
+                      ['Age', age !== null ? `${age} years` : null],
+                      ['Gender', appointment.patient_gender],
+                      ['Blood group', appointment.patient_blood_group],
+                      [
+                        'Height',
+                        appointment.patient_height_cm
+                          ? `${appointment.patient_height_cm} cm`
+                          : null
+                      ],
+                      [
+                        'Weight',
+                        appointment.patient_weight_kg
+                          ? `${appointment.patient_weight_kg} kg`
+                          : null
+                      ],
+                      ['Allergies', appointment.patient_allergies],
+                      ['Medical conditions', appointment.patient_medical_conditions],
+                      ['Current medications', appointment.patient_current_medications]
+                    ];
 
-                      <span
-                        className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${
-                          appointment.status === 'confirmed'
-                            ? 'bg-blue-50 text-blue-700'
-                            : 'bg-amber-50 text-amber-700'
-                        }`}
+                    const hasHealthDetails = healthDetails.some(
+                      ([, value]) => value !== null && value !== undefined && value !== ''
+                    );
+
+                    return (
+                      <div
+                        key={appointment.id}
+                        className="rounded-2xl border border-navy/10 p-4 mb-3 last:mb-0"
                       >
-                        {appointment.status}
-                      </span>
-                    </div>
-                  ))}
+                        <div className="flex flex-wrap items-center justify-between gap-4">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 font-bold text-blue-600">
+                              {appointment.patient_name?.charAt(0)?.toUpperCase() || 'P'}
+                            </div>
+
+                            <div className="min-w-0">
+                              <p className="truncate font-bold text-navy">
+                                {appointment.patient_name}
+                              </p>
+                              <p className="mt-1 text-xs text-navy/50">
+                                {formatDate(appointment.starts_at)}
+                              </p>
+                            </div>
+                          </div>
+
+                          <span
+                            className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${
+                              appointment.status === 'confirmed'
+                                ? 'bg-blue-50 text-blue-700'
+                                : 'bg-amber-50 text-amber-700'
+                            }`}
+                          >
+                            {appointment.status}
+                          </span>
+                        </div>
+
+                        <details className="mt-4 border-t border-navy/10 pt-3">
+                          <summary className="cursor-pointer text-sm font-semibold text-flow-blue">
+                            View patient health details
+                          </summary>
+
+                          {hasHealthDetails ? (
+                            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                              {healthDetails.map(([label, value]) => (
+                                <div
+                                  key={label}
+                                  className="rounded-xl bg-slate-50 p-3"
+                                >
+                                  <p className="text-xs font-medium text-navy/50">
+                                    {label}
+                                  </p>
+                                  <p className="mt-1 break-words text-sm font-semibold text-navy">
+                                    {value || 'Not provided'}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="mt-3 rounded-xl bg-slate-50 p-4 text-sm text-navy/50">
+                              This patient has not provided any health information yet.
+                            </p>
+                          )}
+                        </details>
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="mt-6 rounded-2xl bg-slate-50 px-5 py-10 text-center">
