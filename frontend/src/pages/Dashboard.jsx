@@ -20,6 +20,7 @@ import {
   X
 } from 'lucide-react';
 import { api } from '../api.js';
+import { useAuth } from '../auth.jsx';
 
 const formatDate = (value) =>
   new Date(value).toLocaleString('en-IN', {
@@ -52,7 +53,25 @@ const getGreeting = () => {
   return 'Good Evening';
 };
 
+const getInitials = (name) => {
+  return (name || 'Patient')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
+};
+
 export default function Dashboard() {
+  const { user } = useAuth();
+
+  const patientInitials = (user?.fullName || user?.email || 'P')
+  .split(' ')
+  .map((part) => part[0])
+  .join('')
+  .slice(0, 2)
+  .toUpperCase();
   const [list, setList] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [msg, setMsg] = useState('');
@@ -62,6 +81,7 @@ export default function Dashboard() {
   const [slots, setSlots] = useState([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [patient, setPatient] = useState(null);
   const [activeTab, setActiveTab] = useState('all');
 
   const load = async () => {
@@ -79,8 +99,12 @@ export default function Dashboard() {
 };
 
   useEffect(() => {
-    load();
-  }, []);
+  load();
+
+  api('/auth/me')
+    .then((user) => setPatient(user))
+    .catch(() => setPatient(null));
+}, []);
 
   const now = new Date();
 
@@ -356,40 +380,62 @@ export default function Dashboard() {
     <div className="min-h-screen bg-transparent">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
 
-        {/* Welcome section */}
-        <section className="relative overflow-hidden rounded-3xl border border-sky-100 bg-white p-7 shadow-sm sm:p-9">
-          <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-blue-100/70 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 right-1/3 h-48 w-48 rounded-full bg-violet-100/60 blur-3xl" />
+        
+{/* Welcome section */}
+<section className="relative overflow-hidden rounded-3xl border border-sky-100 bg-white p-7 shadow-sm sm:p-9">
+  <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-blue-100/70 blur-3xl" />
+  <div className="pointer-events-none absolute -bottom-24 right-1/3 h-48 w-48 rounded-full bg-violet-100/60 blur-3xl" />
 
-          <div className="relative flex flex-wrap items-center justify-between gap-6">
-            <div>
-              <p className="text-sm font-bold text-flow-blue">
-                {getGreeting()}!
-              </p>
+  <div className="relative flex flex-wrap items-center justify-between gap-6">
+    <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-xl font-extrabold text-white shadow-lg shadow-blue-600/20 sm:h-20 sm:w-20 sm:text-2xl">
+        {getInitials(patient?.fullName)}
+      </div>
 
-              <h1 className="mt-2 text-3xl font-extrabold text-navy sm:text-4xl">
-                Your Health Dashboard
-              </h1>
+      <div className="min-w-0">
+        <p className="text-sm font-bold text-flow-blue">
+          {getGreeting()}!
+        </p>
 
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-navy/55 sm:text-base">
-                Keep track of your appointments, manage your visits and stay
-                connected with your healthcare journey.
-              </p>
-            </div>
+        <h1 className="mt-1 break-words text-2xl font-extrabold text-navy sm:text-4xl">
+          Welcome, {patient?.fullName || 'Patient'}!
+        </h1>
 
-            <Link
-              to="/search"
-              className="group inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition duration-300 hover:-translate-y-1 hover:bg-blue-700 hover:shadow-xl"
-            >
-              <Search size={18} />
-              Find a Doctor
-              <ArrowUpRight
-                size={17}
-                className="transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              />
-            </Link>
-          </div>
-        </section>
+        <p className="mt-3 max-w-xl text-sm leading-relaxed text-navy/55 sm:text-base">
+          Your personal health space is ready. Track appointments, manage
+          visits and stay connected with your healthcare journey.
+        </p>
+      </div>
+    </div>
+
+    <Link
+      to="/search"
+      className="group inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition duration-300 hover:-translate-y-1 hover:bg-blue-700 hover:shadow-xl"
+    >
+      <Search size={18} />
+      Find a Doctor
+      <ArrowUpRight
+        size={17}
+        className="transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+      />
+    </Link>
+    <Link
+  to="/patient/profile"
+  title="View My Profile"
+  aria-label="View My Profile"
+  className="group flex items-center gap-3 rounded-2xl border border-blue-100 bg-white/80 px-3 py-2.5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-300 hover:shadow-md"
+>
+  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-sm font-extrabold text-white shadow-md transition group-hover:scale-105">
+    {patientInitials}
+  </span>
+  <span className="text-left">
+    <span className="block text-xs text-navy/50">Your account</span>
+    <span className="block text-sm font-bold text-navy">My Profile</span>
+  </span>
+</Link>
+  </div>
+</section>
+
 
         {msg && (
           <div

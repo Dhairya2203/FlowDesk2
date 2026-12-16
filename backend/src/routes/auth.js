@@ -81,7 +81,20 @@ r.post('/admin-login', async (req, res, next) => {
 
 r.post('/logout', (_req, res) => res.clearCookie(COOKIE).json({ ok: true }));
 r.get('/me', requireAuth(), async (req, res) => {
-  const u = (await pool.query('SELECT id,email,role FROM users WHERE id=$1', [req.user.id])).rows[0];
+  const u = (
+    await pool.query(
+      `SELECT
+        users.id,
+        users.email,
+        users.role,
+        patients.full_name AS "fullName"
+       FROM users
+       LEFT JOIN patients ON patients.user_id = users.id
+       WHERE users.id = $1`,
+      [req.user.id]
+    )
+  ).rows[0];
+
   res.json({ ok: true, data: u });
 });
 export default r;

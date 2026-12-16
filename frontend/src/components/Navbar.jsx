@@ -133,8 +133,9 @@ export default function Navbar() {
       { label: 'Register clinic', path: '/register-clinic', icon: Building2 }
     ],
     patient: [
-      { label: 'My appointments', path: '/dashboard', icon: CalendarIcon },
-      { label: 'Find doctors', path: '/search', icon: Search }
+       { label: 'My appointments', path: '/dashboard', icon: CalendarIcon },
+       { label: 'Find doctors', path: '/search', icon: Search },
+       { label: 'My Profile', path: '/patient/profile', icon: UserRoundCog }
     ],
     clinic: [
       { label: 'Clinic dashboard', path: '/clinic', icon: LayoutDashboard }

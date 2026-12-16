@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
+import PatientProfile from './pages/PatientProfile.jsx';
 import DoctorPatients from './pages/DoctorPatients.jsx';
 import DoctorAvailability from './pages/DoctorAvailability.jsx';
 import DoctorAppointments from './pages/DoctorAppointments.jsx';
@@ -74,6 +75,14 @@ export default function App() {
           <Route path="/search" element={<Search />} />
           <Route path="/doctors/:id" element={<DoctorProfile />} />
           <Route path="/dashboard" element={<Guard role="patient"><Dashboard /></Guard>} />
+          <Route
+             path="/patient/profile"
+             element={
+                <Guard role="patient">
+                <PatientProfile />
+                </Guard>
+             }
+          />
           <Route path="/clinic" element={<Guard role="clinic"><ClinicDashboard /></Guard>} />
           <Route path="/doctor" element={<Guard role="doctor"><DoctorDashboard /></Guard>} />
           <Route path="/doctor/appointments" element={<Guard role="doctor"><DoctorAppointments /></Guard>} />
