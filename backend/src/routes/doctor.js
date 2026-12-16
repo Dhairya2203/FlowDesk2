@@ -247,32 +247,54 @@ r.get('/patients', async (req, res, next) => {
   try {
     const patients = (
       await pool.query(
-        `SELECT
-           a.patient_name AS name,
-           a.phone,
-           a.email,
-           COUNT(*)::int AS total_appointments,
-           MAX(s.starts_at) AS last_appointment,
-           COUNT(*) FILTER (
-             WHERE a.status = 'completed'
-           )::int AS completed_appointments,
-           COALESCE(
-             json_agg(
-               json_build_object(
-                 'id', a.id,
-                 'status', a.status,
-                 'date', s.starts_at,
-                 'created_at', a.created_at
-               )
-               ORDER BY s.starts_at DESC
-             ),
-             '[]'::json
-           ) AS appointment_history
-         FROM appointments a
-         JOIN slots s ON s.id = a.slot_id
-         WHERE a.doctor_id = $1
-         GROUP BY a.patient_name, a.phone, a.email
-         ORDER BY MAX(s.starts_at) DESC`,
+        `
+SELECT
+  a.patient_name AS name,
+  a.phone,
+  a.email,
+  COUNT(*)::int AS total_appointments,
+  MAX(s.starts_at) AS last_appointment,
+  COUNT(*) FILTER (
+    WHERE a.status = 'completed'
+  )::int AS completed_appointments,
+
+  (array_agg(COALESCE(a.patient_date_of_birth, p.date_of_birth)
+    ORDER BY s.starts_at DESC))[1] AS patient_date_of_birth,
+  (array_agg(COALESCE(a.patient_gender, p.gender)
+    ORDER BY s.starts_at DESC))[1] AS patient_gender,
+  (array_agg(COALESCE(a.patient_blood_group, p.blood_group)
+    ORDER BY s.starts_at DESC))[1] AS patient_blood_group,
+  (array_agg(COALESCE(a.patient_height_cm, p.height_cm)
+    ORDER BY s.starts_at DESC))[1] AS patient_height_cm,
+  (array_agg(COALESCE(a.patient_weight_kg, p.weight_kg)
+    ORDER BY s.starts_at DESC))[1] AS patient_weight_kg,
+  (array_agg(COALESCE(a.patient_allergies, p.allergies)
+    ORDER BY s.starts_at DESC))[1] AS patient_allergies,
+  (array_agg(COALESCE(a.patient_medical_conditions, p.medical_conditions)
+    ORDER BY s.starts_at DESC))[1] AS patient_medical_conditions,
+  (array_agg(COALESCE(a.patient_current_medications, p.current_medications)
+    ORDER BY s.starts_at DESC))[1] AS patient_current_medications,
+
+  COALESCE(
+    json_agg(
+      json_build_object(
+        'id', a.id,
+        'status', a.status,
+        'date', s.starts_at,
+        'created_at', a.created_at
+      )
+      ORDER BY s.starts_at DESC
+    ),
+    '[]'::json
+  ) AS appointment_history
+
+FROM appointments a
+JOIN slots s ON s.id = a.slot_id
+LEFT JOIN patients p ON p.user_id = a.patient_user_id
+WHERE a.doctor_id = $1
+GROUP BY a.patient_name, a.phone, a.email
+ORDER BY MAX(s.starts_at) DESC
+`,
         [req.doctor.id]
       )
     ).rows;

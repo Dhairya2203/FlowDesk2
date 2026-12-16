@@ -14,9 +14,33 @@ import {
   Mail,
   X,
   History,
-  ArrowUpRight
+  ArrowUpRight,
+  HeartPulse
 } from 'lucide-react';
 import { api } from '../api.js';
+
+function calculateAge(dateOfBirth) {
+  if (!dateOfBirth) return null;
+
+  const birthDate = new Date(`${String(dateOfBirth).slice(0, 10)}T00:00:00`);
+
+  if (Number.isNaN(birthDate.getTime()) || birthDate > new Date()) {
+    return null;
+  }
+
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+
+  if (
+    today.getMonth() < birthDate.getMonth() ||
+    (today.getMonth() === birthDate.getMonth() &&
+      today.getDate() < birthDate.getDate())
+  ) {
+    age--;
+  }
+
+  return age;
+}
 
 export default function DoctorPatients() {
   const [patients, setPatients] = useState([]);
@@ -62,11 +86,7 @@ export default function DoctorPatients() {
     if (!query) return patients;
 
     return patients.filter((patient) =>
-      [
-        patient.name,
-        patient.phone,
-        patient.email
-      ].some((value) =>
+      [patient.name, patient.phone, patient.email].some((value) =>
         String(value || '').toLowerCase().includes(query)
       )
     );
@@ -115,9 +135,34 @@ export default function DoctorPatients() {
     return styles[status] || 'bg-slate-100 text-slate-600';
   }
 
+  const patientAge = selectedPatient
+    ? calculateAge(selectedPatient.patient_date_of_birth)
+    : null;
+
+  const healthDetails = selectedPatient
+    ? [
+        ['Age', patientAge !== null ? `${patientAge} years` : null],
+        ['Date of birth', selectedPatient.patient_date_of_birth
+          ? formatDate(selectedPatient.patient_date_of_birth)
+          : null],
+        ['Gender', selectedPatient.patient_gender],
+        ['Blood group', selectedPatient.patient_blood_group],
+        ['Height', selectedPatient.patient_height_cm
+          ? `${selectedPatient.patient_height_cm} cm`
+          : null],
+        ['Weight', selectedPatient.patient_weight_kg
+          ? `${selectedPatient.patient_weight_kg} kg`
+          : null],
+        ['Allergies', selectedPatient.patient_allergies],
+        ['Medical conditions', selectedPatient.patient_medical_conditions],
+        ['Current medications', selectedPatient.patient_current_medications]
+      ]
+    : [];
+
+  const hasHealthDetails = healthDetails.some(([, value]) => value);
+
   return (
     <div className="min-h-screen w-full max-w-7xl mx-auto px-5 sm:px-7 lg:px-10 py-8 space-y-7">
-
       <div>
         <p className="text-sm font-medium text-blue-600 mb-2">
           Doctor Workspace / Patients
@@ -131,7 +176,6 @@ export default function DoctorPatients() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between">
             <p className="text-sm text-slate-500">Total Patients</p>
@@ -161,14 +205,11 @@ export default function DoctorPatients() {
             {completedAppointments}
           </p>
         </div>
-
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-
         <div className="p-5 sm:p-6 border-b border-slate-100">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-
             <div>
               <h2 className="text-lg font-bold text-slate-800">
                 Patient Directory
@@ -191,7 +232,6 @@ export default function DoctorPatients() {
                 className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-50 text-sm"
               />
             </div>
-
           </div>
         </div>
 
@@ -225,7 +265,6 @@ export default function DoctorPatients() {
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
-
             {filteredPatients.map((patient, index) => (
               <div
                 key={`${patient.email || patient.phone || patient.name}-${index}`}
@@ -233,7 +272,6 @@ export default function DoctorPatients() {
                 className="p-5 sm:px-6 hover:bg-blue-50/70 transition-all duration-200 cursor-pointer group"
               >
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-
                   <div className="flex items-center gap-4 min-w-0">
                     <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 group-hover:bg-blue-100 transition-colors">
                       <UserRound size={23} />
@@ -263,7 +301,6 @@ export default function DoctorPatients() {
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 lg:min-w-[390px]">
-
                     <div>
                       <p className="text-xs text-slate-400 mb-1">
                         Appointments
@@ -291,18 +328,13 @@ export default function DoctorPatients() {
                         {formatDate(patient.last_appointment)}
                       </p>
                     </div>
-
                   </div>
                 </div>
               </div>
             ))}
-
           </div>
         )}
-
       </div>
-
-      {/* Patient Details Popup */}
 
       {selectedPatient && createPortal((
         <div
@@ -313,11 +345,7 @@ export default function DoctorPatients() {
             className="w-full max-w-2xl max-h-[85vh] overflow-y-auto bg-white/95 backdrop-blur-2xl rounded-3xl shadow-2xl border border-white/70 animate-in zoom-in-95 slide-in-from-bottom-3 duration-300"
             onClick={(e) => e.stopPropagation()}
           >
-
-            {/* Popup Header */}
-
             <div className="sticky top-0 bg-white/95 backdrop-blur-xl border-b border-slate-100 p-6 flex items-start justify-between z-10">
-
               <div className="flex items-center gap-4">
                 <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
                   <UserRound size={27} />
@@ -343,20 +371,15 @@ export default function DoctorPatients() {
               >
                 <X size={20} />
               </button>
-
             </div>
 
             <div className="p-6 space-y-7">
-
-              {/* Contact Information */}
-
               <div>
                 <h3 className="font-bold text-slate-800 mb-3">
                   Contact Information
                 </h3>
 
                 <div className="grid sm:grid-cols-2 gap-3">
-
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
                     <div className="flex items-center gap-2 text-slate-500 text-xs mb-2">
                       <Phone size={14} />
@@ -376,11 +399,54 @@ export default function DoctorPatients() {
                       {selectedPatient.email || 'Not available'}
                     </p>
                   </div>
-
                 </div>
               </div>
 
-              {/* Statistics */}
+              {/* Patient Health Information */}
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 className="font-bold text-slate-800">
+                      Health Information
+                    </h3>
+                    <p className="text-sm text-slate-500 mt-1">
+                      Details provided by the patient
+                    </p>
+                  </div>
+
+                  <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                    <HeartPulse size={20} />
+                  </div>
+                </div>
+
+                {hasHealthDetails ? (
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {healthDetails.map(([label, value]) => (
+                      <div
+                        key={label}
+                        className="p-4 rounded-2xl bg-slate-50 border border-slate-100"
+                      >
+                        <p className="text-xs font-medium text-slate-500 mb-2">
+                          {label}
+                        </p>
+                        <p className="font-semibold text-slate-800 break-words">
+                          {value || 'Not provided'}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl bg-slate-50 border border-slate-100 p-5 text-center">
+                    <HeartPulse className="mx-auto text-slate-300 mb-2" size={25} />
+                    <p className="text-sm font-medium text-slate-600">
+                      No health information available
+                    </p>
+                    <p className="text-xs text-slate-400 mt-1">
+                      The patient has not provided health details yet.
+                    </p>
+                  </div>
+                )}
+              </div>
 
               <div>
                 <h3 className="font-bold text-slate-800 mb-3">
@@ -388,7 +454,6 @@ export default function DoctorPatients() {
                 </h3>
 
                 <div className="grid grid-cols-2 gap-3">
-
                   <div className="p-4 rounded-2xl bg-blue-50 border border-blue-100">
                     <div className="flex items-center gap-2 text-blue-600 text-xs mb-2">
                       <CalendarDays size={15} />
@@ -408,11 +473,8 @@ export default function DoctorPatients() {
                       {selectedPatient.completed_appointments || 0}
                     </p>
                   </div>
-
                 </div>
               </div>
-
-              {/* Appointment History */}
 
               <div>
                 <div className="flex items-center justify-between mb-4">
@@ -431,7 +493,6 @@ export default function DoctorPatients() {
                 </div>
 
                 <div className="space-y-3">
-
                   {(selectedPatient.appointment_history || []).length === 0 ? (
                     <div className="text-center py-8 rounded-2xl bg-slate-50 text-slate-500 text-sm">
                       No appointment history available.
@@ -443,7 +504,6 @@ export default function DoctorPatients() {
                         className="p-4 rounded-2xl border border-slate-200 hover:border-blue-200 hover:shadow-sm transition-all"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-
                           <div>
                             <p className="font-semibold text-slate-800">
                               Appointment #{appointment.id}
@@ -467,18 +527,13 @@ export default function DoctorPatients() {
                             </span>
                             <ArrowUpRight size={17} className="text-slate-300" />
                           </div>
-
                         </div>
                       </div>
                     ))
                   )}
-
                 </div>
               </div>
-
             </div>
-
-            {/* Popup Footer */}
 
             <div className="border-t border-slate-100 p-5 flex justify-end">
               <button
@@ -488,11 +543,9 @@ export default function DoctorPatients() {
                 Close Details
               </button>
             </div>
-
           </div>
         </div>
       ), document.body)}
-
     </div>
   );
 }

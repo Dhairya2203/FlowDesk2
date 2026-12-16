@@ -20,6 +20,71 @@ const formatDate = (value) =>
     minute: '2-digit'
   });
 
+const calculateAge = (dateOfBirth) => {
+  if (!dateOfBirth) return null;
+
+  const birthDate = new Date(`${String(dateOfBirth).slice(0, 10)}T00:00:00`);
+
+  if (Number.isNaN(birthDate.getTime()) || birthDate > new Date()) {
+    return null;
+  }
+
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+
+  if (
+    today.getMonth() < birthDate.getMonth() ||
+    (today.getMonth() === birthDate.getMonth() &&
+      today.getDate() < birthDate.getDate())
+  ) {
+    age--;
+  }
+
+  return age;
+};
+
+function PatientHealthDetails({ appointment }) {
+  const age = calculateAge(appointment.patient_date_of_birth);
+
+  const details = [
+    ['Age', age !== null ? `${age} years` : null],
+    ['Gender', appointment.patient_gender],
+    ['Blood group', appointment.patient_blood_group],
+    ['Height', appointment.patient_height_cm ? `${appointment.patient_height_cm} cm` : null],
+    ['Weight', appointment.patient_weight_kg ? `${appointment.patient_weight_kg} kg` : null],
+    ['Allergies', appointment.patient_allergies],
+    ['Medical conditions', appointment.patient_medical_conditions],
+    ['Current medications', appointment.patient_current_medications]
+  ];
+
+  const hasDetails = details.some(([, value]) => value);
+
+  return (
+    <details className="mt-4 border-t border-navy/10 pt-3">
+      <summary className="cursor-pointer text-sm font-semibold text-flow-blue">
+        View patient health details
+      </summary>
+
+      {hasDetails ? (
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {details.map(([label, value]) => (
+            <div key={label} className="rounded-xl bg-slate-50 p-3">
+              <p className="text-xs font-medium text-navy/50">{label}</p>
+              <p className="mt-1 break-words text-sm font-semibold text-navy">
+                {value || 'Not provided'}
+              </p>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-3 rounded-xl bg-slate-50 p-4 text-sm text-navy/50">
+          This patient has not provided any health information yet.
+        </p>
+      )}
+    </details>
+  );
+}
+
 const getLocalDate = () => {
   const date = new Date();
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
@@ -66,9 +131,7 @@ export default function DoctorAppointments() {
         const data = await api('/doctor/appointments');
         if (active) setAppointments(data || []);
       } catch (err) {
-        if (active) {
-          setError(err.message || 'Unable to load appointments.');
-        }
+        if (active) setError(err.message || 'Unable to load appointments.');
       } finally {
         if (active) setLoading(false);
       }
@@ -98,53 +161,47 @@ export default function DoctorAppointments() {
     });
   }, [appointments, activeFilter, searchTerm]);
 
-  const counts = useMemo(() => {
-    return {
-      all: appointments.length,
-      pending: appointments.filter((a) => a.status === 'pending').length,
-      confirmed: appointments.filter((a) => a.status === 'confirmed').length,
-      completed: appointments.filter((a) => a.status === 'completed').length,
-      cancelled: appointments.filter((a) => a.status === 'cancelled').length
-    };
-  }, [appointments]);
+  const counts = useMemo(() => ({
+    all: appointments.length,
+    pending: appointments.filter((a) => a.status === 'pending').length,
+    confirmed: appointments.filter((a) => a.status === 'confirmed').length,
+    completed: appointments.filter((a) => a.status === 'completed').length,
+    cancelled: appointments.filter((a) => a.status === 'cancelled').length
+  }), [appointments]);
 
   const updateAppointmentStatus = (id, status) => {
-  const appointment = appointments.find((item) => item.id === id);
+    const appointment = appointments.find((item) => item.id === id);
+    if (!appointment) return;
+    setConfirmation({ appointment, status });
+  };
 
-  if (!appointment) return;
+  const confirmAppointmentStatus = async () => {
+    if (!confirmation) return;
 
-  setConfirmation({ appointment, status });
-};
+    const { appointment, status } = confirmation;
 
-const confirmAppointmentStatus = async () => {
-  if (!confirmation) return;
+    try {
+      setUpdatingId(appointment.id);
 
-  const { appointment, status } = confirmation;
+      await api(`/doctor/appointments/${appointment.id}`, {
+        method: 'PATCH',
+        body: { status }
+      });
 
-  try {
-    setUpdatingId(appointment.id);
+      setAppointments((current) =>
+        current.map((item) =>
+          item.id === appointment.id ? { ...item, status } : item
+        )
+      );
 
-    await api(`/doctor/appointments/${appointment.id}`, {
-      method: 'PATCH',
-      body: { status }
-    });
-
-    setAppointments((current) =>
-      current.map((item) =>
-        item.id === appointment.id
-          ? { ...item, status }
-          : item
-      )
-    );
-
-    setConfirmation(null);
-  } catch (err) {
-    setError(err.message || 'Unable to update appointment.');
-    setConfirmation(null);
-  } finally {
-    setUpdatingId(null);
-  }
-};
+      setConfirmation(null);
+    } catch (err) {
+      setError(err.message || 'Unable to update appointment.');
+      setConfirmation(null);
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   const loadAvailableSlots = async (appointmentId, date) => {
     if (!date) return;
@@ -161,9 +218,7 @@ const confirmAppointmentStatus = async () => {
 
       setAvailableSlots(slots || []);
     } catch (err) {
-      setRescheduleError(
-        err.message || 'Unable to load available slots.'
-      );
+      setRescheduleError(err.message || 'Unable to load available slots.');
     } finally {
       setSlotsLoading(false);
     }
@@ -233,9 +288,7 @@ const confirmAppointmentStatus = async () => {
 
       setRescheduleAppointment(null);
     } catch (err) {
-      setRescheduleError(
-        err.message || 'Unable to reschedule appointment.'
-      );
+      setRescheduleError(err.message || 'Unable to reschedule appointment.');
     } finally {
       setSavingReschedule(false);
     }
@@ -244,7 +297,6 @@ const confirmAppointmentStatus = async () => {
   return (
     <div className="min-h-screen bg-transparent">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-
         <section className="rounded-3xl border border-sky-100 bg-white p-7 shadow-sm sm:p-9">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -393,6 +445,8 @@ const confirmAppointmentStatus = async () => {
                     </div>
                   </div>
 
+                  <PatientHealthDetails appointment={appointment} />
+
                   <div className="mt-4 flex flex-wrap gap-2">
                     {appointment.status === 'pending' && (
                       <>
@@ -487,79 +541,79 @@ const confirmAppointmentStatus = async () => {
             </div>
           )}
         </section>
-    
+
         {confirmation && (
-  <div
-    className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-md"
-    onClick={() => {
-      if (!updatingId) setConfirmation(null);
-    }}
-  >
-    <div
-      className="w-full max-w-md overflow-hidden rounded-3xl border border-white/70 bg-white/80 p-7 shadow-2xl backdrop-blur-2xl sm:p-8"
-      onClick={(e) => e.stopPropagation()}
-    >
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-flow-blue shadow-inner">
-        {confirmation.status === 'cancelled' ? (
-          <XCircle size={30} />
-        ) : (
-          <CheckCircle2 size={30} />
+          <div
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-md"
+            onClick={() => {
+              if (!updatingId) setConfirmation(null);
+            }}
+          >
+            <div
+              className="w-full max-w-md overflow-hidden rounded-3xl border border-white/70 bg-white/80 p-7 shadow-2xl backdrop-blur-2xl sm:p-8"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-flow-blue shadow-inner">
+                {confirmation.status === 'cancelled' ? (
+                  <XCircle size={30} />
+                ) : (
+                  <CheckCircle2 size={30} />
+                )}
+              </div>
+
+              <div className="mt-5 text-center">
+                <h2 className="text-2xl font-extrabold text-navy">
+                  {confirmation.status === 'confirmed'
+                    ? 'Confirm Appointment'
+                    : confirmation.status === 'completed'
+                      ? 'Complete Appointment'
+                      : 'Cancel Appointment'}
+                </h2>
+
+                <p className="mt-3 text-sm leading-6 text-navy/65">
+                  {confirmation.status === 'confirmed'
+                    ? 'Are you sure you want to confirm this appointment?'
+                    : confirmation.status === 'completed'
+                      ? 'Are you sure you want to mark this appointment as completed?'
+                      : 'Are you sure you want to cancel this appointment?'}
+                </p>
+
+                <div className="mt-5 rounded-2xl border border-sky-100 bg-sky-50/70 p-4 text-left">
+                  <p className="font-bold text-navy">
+                    {confirmation.appointment.patient_name}
+                  </p>
+                  <p className="mt-1 text-sm text-navy/55">
+                    {formatDate(confirmation.appointment.starts_at)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-7 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setConfirmation(null)}
+                  disabled={!!updatingId}
+                  className="flex-1 rounded-xl border border-navy/15 bg-white/70 px-4 py-3 text-sm font-semibold text-navy transition hover:bg-white disabled:opacity-50"
+                >
+                  Go Back
+                </button>
+
+                <button
+                  type="button"
+                  onClick={confirmAppointmentStatus}
+                  disabled={!!updatingId}
+                  className={`flex-1 rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 ${
+                    confirmation.status === 'cancelled'
+                      ? 'bg-red-500 shadow-red-500/20 hover:bg-red-600'
+                      : 'bg-gradient-to-r from-blue-500 to-blue-600 shadow-blue-500/25 hover:from-blue-600 hover:to-blue-700'
+                  }`}
+                >
+                  {updatingId ? 'Please wait...' : 'Yes, Confirm'}
+                </button>
+              </div>
+            </div>
+          </div>
         )}
-      </div>
-
-      <div className="mt-5 text-center">
-        <h2 className="text-2xl font-extrabold text-navy">
-          {confirmation.status === 'confirmed'
-            ? 'Confirm Appointment'
-            : confirmation.status === 'completed'
-              ? 'Complete Appointment'
-              : 'Cancel Appointment'}
-        </h2>
-
-        <p className="mt-3 text-sm leading-6 text-navy/65">
-          {confirmation.status === 'confirmed'
-            ? 'Are you sure you want to confirm this appointment?'
-            : confirmation.status === 'completed'
-              ? 'Are you sure you want to mark this appointment as completed?'
-              : 'Are you sure you want to cancel this appointment?'}
-        </p>
-
-        <div className="mt-5 rounded-2xl border border-sky-100 bg-sky-50/70 p-4 text-left">
-          <p className="font-bold text-navy">
-            {confirmation.appointment.patient_name}
-          </p>
-          <p className="mt-1 text-sm text-navy/55">
-            {formatDate(confirmation.appointment.starts_at)}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-7 flex gap-3">
-        <button
-          type="button"
-          onClick={() => setConfirmation(null)}
-          disabled={!!updatingId}
-          className="flex-1 rounded-xl border border-navy/15 bg-white/70 px-4 py-3 text-sm font-semibold text-navy transition hover:bg-white disabled:opacity-50"
-        >
-          Go Back
-        </button>
-
-        <button
-          type="button"
-          onClick={confirmAppointmentStatus}
-          disabled={!!updatingId}
-          className={`flex-1 rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 ${
-            confirmation.status === 'cancelled'
-              ? 'bg-red-500 shadow-red-500/20 hover:bg-red-600'
-              : 'bg-gradient-to-r from-blue-500 to-blue-600 shadow-blue-500/25 hover:from-blue-600 hover:to-blue-700'
-          }`}
-        >
-          {updatingId ? 'Please wait...' : 'Yes, Confirm'}
-        </button>
-      </div>
-    </div>
-  </div>
-)}
 
         {rescheduleAppointment && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-navy/60 p-4 backdrop-blur-sm">
