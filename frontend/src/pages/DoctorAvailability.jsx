@@ -4,6 +4,7 @@ import {
   Clock3,
   CalendarDays,
   Save,
+  Copy,
   CheckCircle2,
   AlertCircle,
   Info,
@@ -31,6 +32,7 @@ const defaultRule = (weekday) => ({
 export default function DoctorAvailability() {
   const [rules, setRules] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [savedRules, setSavedRules] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -47,14 +49,17 @@ export default function DoctorAvailability() {
       const response = await api('/doctor/availability');
       const data = response?.data ?? response;
 
-      setRules(
-        (data.rules || []).map((rule) => ({
-          weekday: rule.weekday,
-          open: rule.open,
-          close: rule.close,
-          minutes: rule.minutes
-        }))
-      );
+      const loadedRules = (data.rules || [])
+      .map((rule) => ({
+         weekday: rule.weekday,
+         open: rule.open,
+         close: rule.close,
+         minutes: rule.minutes
+       }))
+       .sort((a, b) => a.weekday - b.weekday);
+
+setRules(loadedRules);
+setSavedRules(loadedRules);
     } catch (err) {
       setError(err.message || 'Could not load your availability.');
     } finally {
@@ -63,6 +68,23 @@ export default function DoctorAvailability() {
   };
 
   const activeDays = useMemo(() => rules.length, [rules]);
+  
+  const hasUnsavedChanges = useMemo(() => {
+  if (savedRules === null) return false;
+
+  const normalize = (items) =>
+    [...items]
+      .map(({ weekday, open, close, minutes }) => ({
+        weekday,
+        open,
+        close,
+        minutes
+      }))
+      .sort((a, b) => a.weekday - b.weekday);
+
+  return JSON.stringify(normalize(rules)) !==
+    JSON.stringify(normalize(savedRules));
+}, [rules, savedRules]);
 
   const updateRule = (weekday, field, value) => {
     setRules((current) =>
@@ -94,6 +116,24 @@ export default function DoctorAvailability() {
     setError('');
   };
 
+  const applySameHours = () => {
+  if (rules.length < 2) return;
+
+  const template = rules[0];
+
+  setRules((current) =>
+    current.map((rule) => ({
+      ...rule,
+      open: template.open,
+      close: template.close,
+      minutes: template.minutes
+    }))
+  );
+
+  setSuccess('Same working hours applied to all available days.');
+  setError('');
+};
+
   const saveAvailability = async () => {
     setError('');
     setSuccess('');
@@ -110,12 +150,15 @@ export default function DoctorAvailability() {
     try {
       setSaving(true);
 
-      await api('/doctor/availability', {
-        method: 'PUT',
-        body: { rules }
-      });
+      const rulesToSave = [...rules];
 
-      setSuccess('Your availability has been updated successfully.');
+await api('/doctor/availability', {
+  method: 'PUT',
+  body: { rules: rulesToSave }
+});
+
+setSavedRules(rulesToSave);
+setSuccess('Your availability has been updated successfully.');
     } catch (err) {
       setError(err.message || 'Could not save your availability.');
     } finally {
@@ -154,19 +197,6 @@ export default function DoctorAvailability() {
             Manage your weekly working hours and consultation slots.
           </p>
         </div>
-
-        <button
-          onClick={saveAvailability}
-          disabled={saving}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-lg shadow-blue-600/20 transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
-        >
-          {saving ? (
-            <LoaderCircle size={18} className="animate-spin" />
-          ) : (
-            <Save size={18} />
-          )}
-          {saving ? 'Saving...' : 'Save Schedule'}
-        </button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -193,16 +223,39 @@ export default function DoctorAvailability() {
           <p className="text-xs text-slate-400 mt-1">Days unavailable for appointments</p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-slate-500 font-medium">Schedule Status</p>
-            <CheckCircle2 className="text-emerald-500" size={20} />
-          </div>
-          <p className="text-xl font-bold text-slate-800 mt-4">
-            {activeDays > 0 ? 'Configured' : 'Not configured'}
-          </p>
-          <p className="text-xs text-slate-400 mt-1">Based on your current schedule</p>
-        </div>
+        <div className={`rounded-2xl p-5 shadow-sm border transition-all duration-300 ${
+  hasUnsavedChanges
+    ? 'bg-red-50/70 border-red-200'
+    : 'bg-emerald-50/50 border-emerald-100'
+}`}>
+  <div className="flex items-center justify-between">
+    <p className={`text-sm font-medium ${
+      hasUnsavedChanges ? 'text-red-600' : 'text-slate-500'
+    }`}>
+      Schedule Sync Status
+    </p>
+
+    {hasUnsavedChanges ? (
+      <AlertCircle className="text-red-500" size={20} />
+    ) : (
+      <CheckCircle2 className="text-emerald-500" size={20} />
+    )}
+  </div>
+
+  <p className={`text-lg font-bold mt-4 ${
+    hasUnsavedChanges ? 'text-red-700' : 'text-emerald-700'
+  }`}>
+    {hasUnsavedChanges ? 'Unsaved Changes' : 'All Changes Saved'}
+  </p>
+
+  <p className={`text-xs mt-1 ${
+    hasUnsavedChanges ? 'text-red-500' : 'text-slate-500'
+  }`}>
+    {hasUnsavedChanges
+      ? 'Your current changes are not yet saved.'
+      : 'Your schedule is synced with the database.'}
+  </p>
+</div>
       </div>
 
       {error && (
@@ -220,14 +273,42 @@ export default function DoctorAvailability() {
       )}
 
       <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-        <div className="p-5 sm:p-6 border-b border-slate-100">
-          <h2 className="text-lg font-bold text-slate-800">
-            Weekly Schedule
-          </h2>
-          <p className="text-sm text-slate-500 mt-1">
-            Enable the days you work and configure your consultation hours.
-          </p>
-        </div>
+        <div className="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div>
+    <h2 className="text-lg font-bold text-slate-800">
+      Weekly Schedule
+    </h2>
+    <p className="text-sm text-slate-500 mt-1">
+      Enable the days you work and configure your consultation hours.
+    </p>
+  </div>
+
+  <div className="flex flex-wrap items-center gap-3">
+    <button
+      type="button"
+      onClick={applySameHours}
+      disabled={rules.length < 2}
+      className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      <Copy size={17} />
+      Apply Same Hours
+    </button>
+
+    <button
+      type="button"
+      onClick={saveAvailability}
+      disabled={saving}
+      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-lg shadow-blue-600/20 transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+    >
+      {saving ? (
+        <LoaderCircle size={18} className="animate-spin" />
+      ) : (
+        <Save size={18} />
+      )}
+      {saving ? 'Saving...' : 'Save Schedule'}
+    </button>
+  </div>
+</div>
 
         <div className="divide-y divide-slate-100">
           {weekdays.map((day, weekday) => {
