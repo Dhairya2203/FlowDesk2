@@ -1,5 +1,6 @@
 
 import { PasswordInput } from './AuthPages.jsx';
+import ClinicProfile from './ClinicProfile.jsx';
 import { useEffect, useState } from 'react';
 import ClinicDoctors from './ClinicDoctors.jsx';
 import { useLocation, Navigate, Link } from 'react-router-dom';
@@ -1445,7 +1446,7 @@ export default function ClinicDashboard() {
         )}
 
         {page.id === 'profile' && (
-          <Profile flash={flash} reload={reload} />
+           <ClinicProfile flash={flash} reload={reload} />
         )}
       </div>
     </div>
