@@ -1,6 +1,12 @@
 
 import {
   Building2,
+  MapPin,
+  Phone,
+  Mail,
+  FileText,
+  Eye,
+  ShieldCheck,
   Stethoscope,
   Users,
   CalendarDays,
@@ -546,6 +552,7 @@ function Overview() {
   );
 }
 
+
 function Clinics({ flash, only }) {
   const [q, setQ] = useState('');
   const [rows, load] = useList(
@@ -554,6 +561,7 @@ function Clinics({ flash, only }) {
 
   const [view, setView] = useState(null);
   const [reason, setReason] = useState('');
+  const [processing, setProcessing] = useState(false);
 
   const open = async (id) => {
     try {
@@ -564,166 +572,414 @@ function Clinics({ flash, only }) {
     }
   };
 
-  const act = async (path, body, ok) => {
+  const act = async (path, body, successMessage) => {
     try {
+      setProcessing(true);
       await api(path, { method: 'POST', body });
-      flash(ok);
+
+      flash(successMessage);
       setView(null);
       load();
     } catch (e) {
       flash(e.message);
+    } finally {
+      setProcessing(false);
     }
   };
 
+  const pendingCount = rows?.length ?? 0;
+
   return (
-    <div>
-      <Search value={q} onChange={setQ} />
+    <div className="space-y-5">
 
-      <Table
-        head={['Clinic', 'City', 'Doctors', 'Status', 'Account', '']}
-        empty={only ? 'No applications waiting.' : 'No clinics found.'}
-        rows={rows?.map((c) => (
-          <tr key={c.id} className="border-t border-navy/10">
-            <td className="p-2 font-semibold">
-              {c.name}
-              {c.is_demo && (
-                <span className="ml-1 text-xs text-navy/50">demo</span>
-              )}
-            </td>
-            <td>{c.city}</td>
-            <td>{c.doctors}</td>
-            <td><Badge s={c.status} /></td>
-            <td><Badge s={c.account_status || 'active'} /></td>
-            <td className="space-x-1 whitespace-nowrap">
-              <button
-                className="btn-ghost !px-3 !py-1"
-                onClick={() => open(c.id)}
-              >
-                Review
-              </button>
+      {/* Applications header */}
+      {only && (
+        <section className="relative overflow-hidden rounded-3xl border border-amber-100 bg-gradient-to-r from-amber-50 via-white to-orange-50 p-6 shadow-sm sm:p-8">
+          <div className="relative flex flex-wrap items-center justify-between gap-5">
+            <div>
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-100 bg-white px-3 py-1.5 text-xs font-bold text-amber-700">
+                <Clock3 size={14} />
+                VERIFICATION CENTRE
+              </div>
 
-              <button
-                className="btn-ghost !px-3 !py-1"
-                onClick={() =>
-                  act(
-                    `/admin/clinics/${c.id}/account`,
-                    {
-                      status:
-                        c.account_status === 'suspended'
-                          ? 'active'
-                          : 'suspended'
-                    },
-                    'Account updated.'
-                  )
-                }
-              >
-                {c.account_status === 'suspended'
-                  ? 'Reactivate'
-                  : 'Suspend'}
-              </button>
-            </td>
-          </tr>
-        ))}
-      />
+              <h2 className="text-2xl font-extrabold text-navy">
+                Clinic Applications
+              </h2>
 
-      {view && (
-        <Modal title={view.name} onClose={() => setView(null)}>
-          <div className="space-y-2 text-sm">
-            <p>
-              <b>Status:</b> <Badge s={view.status} />
-            </p>
-
-            {view.rejection_reason && (
-              <p>
-                <b>Last rejection:</b> {view.rejection_reason}
+              <p className="mt-2 max-w-xl text-sm leading-6 text-navy/60">
+                Review clinic information and submitted documents before
+                approving a clinic on FlowDesk.
               </p>
-            )}
-
-            <p>
-              {view.category} · {view.address}, {view.city}, {view.state}{' '}
-              {view.pincode}
-            </p>
-
-            <p>
-              {view.phone} · {view.email} · Owner login: {view.owner_email}
-            </p>
-
-            <p>{view.description}</p>
-
-            <p>
-              <b>Facilities:</b> {view.facilities.join(', ') || '–'}
-            </p>
-
-            <p>
-              <b>Coordinates:</b> {view.lat}, {view.lng}
-            </p>
-
-            <div className="flex gap-2">
-              {(view.photos || []).map((p, i) => (
-                <img
-                  key={i}
-                  src={p}
-                  alt=""
-                  className="h-16 w-16 rounded-xl object-cover"
-                />
-              ))}
             </div>
 
-            {view.documents.map((d, i) => (
-              <p key={i}>
-                <b>Licence:</b> {d.licence_no}{' '}
-                {d.file_data ? (
-                  <a
-                    className="font-semibold text-flow-blue"
-                    href={d.file_data}
-                    download={`licence-${view.id}`}
-                  >
-                    Download document
-                  </a>
-                ) : (
-                  '(no document uploaded)'
-                )}
+            <div className="rounded-2xl border border-amber-100 bg-white px-6 py-4 text-center shadow-sm">
+              <p className="text-3xl font-extrabold text-amber-600">
+                {rows === null ? '–' : pendingCount}
               </p>
+              <p className="mt-1 text-xs font-semibold text-navy/50">
+                Pending reviews
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Search and refresh */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-bold text-navy">
+            {only ? 'Applications awaiting review' : 'All registered clinics'}
+          </h3>
+          <p className="mt-1 text-xs text-navy/50">
+            {only
+              ? 'Open an application to inspect its details.'
+              : 'Search and manage registered clinic accounts.'}
+          </p>
+        </div>
+
+        <button
+          onClick={load}
+          className="rounded-xl border border-navy/10 bg-white px-4 py-2 text-sm font-semibold text-flow-blue transition hover:bg-blue-50"
+        >
+          Refresh
+        </button>
+      </div>
+
+      <Search value={q} onChange={setQ} />
+
+      {/* Pending application cards */}
+      {only ? (
+        rows === null ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {[1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className="h-48 animate-pulse rounded-3xl bg-white"
+              />
             ))}
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="rounded-3xl border border-emerald-100 bg-white px-6 py-14 text-center shadow-sm">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+              <ShieldCheck size={30} />
+            </div>
 
-            {view.status !== 'approved' && (
-              <button
-                className="btn-primary w-full"
-                onClick={() =>
-                  act(
-                    `/admin/clinics/${view.id}/approve`,
-                    undefined,
-                    'Clinic approved and now public.'
-                  )
-                }
+            <h3 className="mt-4 text-lg font-extrabold text-navy">
+              All caught up!
+            </h3>
+
+            <p className="mx-auto mt-2 max-w-sm text-sm text-navy/50">
+              There are no pending clinic applications at the moment.
+              New submissions will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {rows.map((c) => (
+              <div
+                key={c.id}
+                className="group rounded-3xl border border-navy/10 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-amber-200 hover:shadow-lg sm:p-6"
               >
-                Approve
-              </button>
-            )}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+                      <Building2 size={23} />
+                    </div>
 
-            {view.status !== 'rejected' && (
-              <div className="space-y-2 border-t border-navy/10 pt-3">
-                <textarea
-                  className="input"
-                  rows={2}
-                  placeholder="Reason for rejection (shown to the clinic)"
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                />
+                    <div className="min-w-0">
+                      <h3 className="truncate font-extrabold text-navy">
+                        {c.name}
+                      </h3>
+                      <p className="mt-1 text-xs text-navy/50">
+                        {c.category || 'Clinic'} · {c.city || 'Location not provided'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <Badge s={c.status} />
+                </div>
+
+                <div className="mt-5 grid grid-cols-2 gap-3">
+                  <div className="rounded-2xl bg-slate-50 p-3">
+                    <p className="text-xs text-navy/45">Registered doctors</p>
+                    <p className="mt-1 text-lg font-extrabold text-navy">
+                      {c.doctors ?? 0}
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl bg-slate-50 p-3">
+                    <p className="text-xs text-navy/45">Application date</p>
+                    <p className="mt-1 text-sm font-bold text-navy">
+                      {c.created_at ? when(c.created_at) : 'Not available'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs text-navy/45">
+                    {c.is_demo ? 'Demo application' : 'Clinic registration'}
+                  </p>
+
+                  <button
+                    onClick={() => open(c.id)}
+                    className="inline-flex items-center gap-2 rounded-xl bg-flow-blue px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+                  >
+                    <Eye size={16} />
+                    Review application
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : (
+        <Table
+          head={['Clinic', 'City', 'Doctors', 'Status', 'Account', '']}
+          empty="No clinics found."
+          rows={rows?.map((c) => (
+            <tr key={c.id} className="border-t border-navy/10">
+              <td className="p-2 font-semibold">
+                {c.name}
+                {c.is_demo && (
+                  <span className="ml-1 text-xs text-navy/50">demo</span>
+                )}
+              </td>
+              <td>{c.city}</td>
+              <td>{c.doctors}</td>
+              <td><Badge s={c.status} /></td>
+              <td><Badge s={c.account_status || 'active'} /></td>
+              <td className="space-x-1 whitespace-nowrap">
+                <button
+                  className="btn-ghost !px-3 !py-1"
+                  onClick={() => open(c.id)}
+                >
+                  Review
+                </button>
 
                 <button
-                  className="btn-ghost w-full"
-                  disabled={reason.trim().length < 3}
+                  className="btn-ghost !px-3 !py-1"
                   onClick={() =>
                     act(
-                      `/admin/clinics/${view.id}/reject`,
-                      { reason },
-                      'Clinic rejected.'
+                      `/admin/clinics/${c.id}/account`,
+                      {
+                        status:
+                          c.account_status === 'suspended'
+                            ? 'active'
+                            : 'suspended'
+                      },
+                      'Account updated.'
                     )
                   }
                 >
-                  Reject with reason
+                  {c.account_status === 'suspended'
+                    ? 'Reactivate'
+                    : 'Suspend'}
                 </button>
+              </td>
+            </tr>
+          ))}
+        />
+      )}
+
+      {/* Application review modal */}
+      {view && (
+        <Modal
+          title="Review clinic application"
+          onClose={() => !processing && setView(null)}
+        >
+          <div className="space-y-5">
+
+            <div className="rounded-2xl bg-blue-50 p-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-blue-600">
+                  <Building2 size={23} />
+                </div>
+
+                <div className="min-w-0">
+                  <h3 className="font-extrabold text-navy">
+                    {view.name}
+                  </h3>
+                  <p className="mt-1 text-xs text-navy/55">
+                    {view.category || 'Clinic'} · Application #{view.id}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h4 className="mb-3 text-sm font-bold text-navy">
+                Application status
+              </h4>
+              <Badge s={view.status} />
+              {view.rejection_reason && (
+                <p className="mt-2 text-sm text-red-600">
+                  Previous rejection: {view.rejection_reason}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <h4 className="mb-3 text-sm font-bold text-navy">
+                Clinic information
+              </h4>
+
+              <div className="space-y-3 text-sm">
+                <p className="flex items-start gap-2 text-navy/70">
+                  <MapPin size={17} className="mt-0.5 shrink-0 text-flow-blue" />
+                  {[
+                    view.address,
+                    view.city,
+                    view.state,
+                    view.pincode
+                  ].filter(Boolean).join(', ') || 'Address not provided'}
+                </p>
+
+                <p className="flex items-center gap-2 text-navy/70">
+                  <Phone size={17} className="shrink-0 text-flow-blue" />
+                  {view.phone || 'Phone not provided'}
+                </p>
+
+                <p className="flex items-center gap-2 break-all text-navy/70">
+                  <Mail size={17} className="shrink-0 text-flow-blue" />
+                  {view.email || 'Email not provided'}
+                </p>
+
+                <p className="break-all text-navy/70">
+                  <b>Owner login:</b> {view.owner_email || 'Not available'}
+                </p>
+
+                <p className="text-navy/70">
+                  <b>Description:</b> {view.description || 'Not provided'}
+                </p>
+
+                <p className="text-navy/70">
+                  <b>Facilities:</b>{' '}
+                  {view.facilities?.length
+                    ? view.facilities.join(', ')
+                    : 'Not provided'}
+                </p>
+              </div>
+            </div>
+
+            {/* Clinic photos */}
+            {(view.photos || []).length > 0 && (
+              <div>
+                <h4 className="mb-3 text-sm font-bold text-navy">
+                  Clinic photos
+                </h4>
+
+                <div className="grid grid-cols-3 gap-2">
+                  {view.photos.map((p, i) => (
+                    <img
+                      key={i}
+                      src={p}
+                      alt={`Clinic photo ${i + 1}`}
+                      className="h-24 w-full rounded-xl border border-navy/10 object-cover"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Documents */}
+            <div>
+              <h4 className="mb-3 flex items-center gap-2 text-sm font-bold text-navy">
+                <FileText size={17} />
+                Submitted documents
+              </h4>
+
+              {view.documents?.length ? (
+                <div className="space-y-2">
+                  {view.documents.map((d, i) => (
+                    <div
+                      key={i}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-navy/10 p-3"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-navy">
+                          Licence document
+                        </p>
+                        <p className="mt-1 text-xs text-navy/50">
+                          Licence number: {d.licence_no || 'Not provided'}
+                        </p>
+                      </div>
+
+                      {d.file_data ? (
+                        <a
+                          className="text-sm font-semibold text-flow-blue hover:underline"
+                          href={d.file_data}
+                          download={`licence-${view.id}`}
+                        >
+                          Download
+                        </a>
+                      ) : (
+                        <span className="text-xs text-red-600">
+                          No file uploaded
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="rounded-xl bg-slate-50 p-4 text-sm text-navy/50">
+                  No documents submitted.
+                </p>
+              )}
+            </div>
+
+            {/* Approval actions */}
+            {view.status !== 'approved' && (
+              <div className="space-y-3 border-t border-navy/10 pt-4">
+                <button
+                  disabled={processing}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                  onClick={() =>
+                    act(
+                      `/admin/clinics/${view.id}/approve`,
+                      undefined,
+                      'Clinic approved and now public.'
+                    )
+                  }
+                >
+                  <CheckCircle2 size={18} />
+                  Approve clinic
+                </button>
+
+                {view.status !== 'rejected' && (
+                  <div className="space-y-2">
+                    <label className="text-sm font-semibold text-navy">
+                      Reason for rejection
+                    </label>
+
+                    <textarea
+                      className="input"
+                      rows={3}
+                      maxLength={500}
+                      placeholder="Explain why this application cannot be approved..."
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                    />
+
+                    <p className="text-right text-xs text-navy/40">
+                      {reason.length}/500 characters
+                    </p>
+
+                    <button
+                      disabled={processing || reason.trim().length < 3}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+                      onClick={() =>
+                        act(
+                          `/admin/clinics/${view.id}/reject`,
+                          { reason },
+                          'Clinic application rejected.'
+                        )
+                      }
+                    >
+                      <XCircle size={18} />
+                      Reject application
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -732,6 +988,7 @@ function Clinics({ flash, only }) {
     </div>
   );
 }
+
 
 function Doctors({ flash }) {
   const [q, setQ] = useState('');
