@@ -458,5 +458,34 @@ r.post('/:id/reviews', requireAuth('patient'), async (req, res, next) => {
   }
 });
 
+// Get completed appointments eligible for a review
+r.get('/:id/review-eligibility', requireAuth('patient'), async (req, res, next) => {
+  try {
+    const doctorId = z.coerce.number().int().positive().parse(req.params.id);
+
+    const appointments = (
+      await pool.query(
+        `SELECT a.id, s.starts_at
+         FROM appointments a
+         JOIN slots s ON s.id = a.slot_id
+         LEFT JOIN reviews r ON r.appointment_id = a.id
+         WHERE a.doctor_id = $1
+           AND a.patient_user_id = $2
+           AND a.status = 'completed'
+           AND r.appointment_id IS NULL
+         ORDER BY s.starts_at DESC`,
+        [doctorId, req.user.id]
+      )
+    ).rows;
+
+    res.json({
+      ok: true,
+      data: appointments
+    });
+  } catch (e) {
+    next(e);
+  }
+});
+
 
 export default r;
