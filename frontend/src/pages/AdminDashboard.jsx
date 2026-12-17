@@ -23,7 +23,6 @@ import { api } from '../api.js';
 import {
   Badge,
   Modal,
-  Stat,
   Flash,
   Empty,
   when
@@ -257,8 +256,6 @@ function Overview() {
 
   return (
     <div className="space-y-8">
-
-      {/* Platform welcome */}
       <section className="relative overflow-hidden rounded-3xl border border-blue-100 bg-gradient-to-r from-blue-50 via-white to-sky-50 p-7 shadow-sm sm:p-9">
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-blue-100/70 blur-3xl" />
 
@@ -299,7 +296,6 @@ function Overview() {
         </div>
       )}
 
-      {/* Main statistics */}
       <section>
         <div className="mb-4">
           <h2 className="text-xl font-extrabold text-navy">
@@ -323,7 +319,6 @@ function Overview() {
                   <p className="text-sm font-medium text-navy/60">
                     {card.label}
                   </p>
-
                   <div className={`rounded-xl p-3 ${card.bg} ${card.color} transition group-hover:scale-110`}>
                     <Icon size={21} />
                   </div>
@@ -332,7 +327,6 @@ function Overview() {
                 <p className="mt-5 text-3xl font-extrabold text-navy">
                   {card.value}
                 </p>
-
                 <p className="mt-2 text-xs text-navy/45">
                   {card.description}
                 </p>
@@ -342,14 +336,11 @@ function Overview() {
         </div>
       </section>
 
-      {/* Clinic and appointment summaries */}
       <section className="grid gap-5 lg:grid-cols-2">
-
         <div className="rounded-3xl border border-navy/10 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-extrabold text-navy">
             Clinic Applications
           </h2>
-
           <p className="mt-1 text-sm text-navy/50">
             Current clinic registration status.
           </p>
@@ -402,7 +393,6 @@ function Overview() {
           <h2 className="text-lg font-extrabold text-navy">
             Appointment Summary
           </h2>
-
           <p className="mt-1 text-sm text-navy/50">
             Status of all appointments across FlowDesk.
           </p>
@@ -425,7 +415,6 @@ function Overview() {
                         {item.label}
                       </span>
                     </div>
-
                     <span className="text-sm font-bold text-navy">
                       {item.value}
                     </span>
@@ -444,7 +433,6 @@ function Overview() {
         </div>
       </section>
 
-      {/* Booking activity */}
       <section className="rounded-3xl border border-navy/10 bg-white p-6 shadow-sm sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -455,7 +443,6 @@ function Overview() {
               Appointment bookings created during the last 7 days.
             </p>
           </div>
-
           <div className="rounded-xl bg-blue-50 p-3 text-blue-600">
             <Activity size={21} />
           </div>
@@ -481,7 +468,6 @@ function Overview() {
                 <span className="mb-2 text-xs font-bold text-navy/60">
                   {a.n}
                 </span>
-
                 <div className="flex h-36 w-full items-end overflow-hidden rounded-t-xl bg-slate-50">
                   <div
                     className="w-full rounded-t-xl bg-gradient-to-t from-blue-600 to-sky-400 transition-all duration-700"
@@ -493,7 +479,6 @@ function Overview() {
                     }}
                   />
                 </div>
-
                 <span className="mt-3 text-center text-xs font-semibold text-navy/50">
                   {a.day}
                 </span>
@@ -503,7 +488,6 @@ function Overview() {
         )}
       </section>
 
-      {/* Quick actions */}
       <section>
         <div className="mb-4">
           <h2 className="text-xl font-extrabold text-navy">
@@ -528,17 +512,13 @@ function Overview() {
                   <div className={`rounded-2xl p-3 ${item.bg} ${item.color} transition group-hover:scale-110`}>
                     <Icon size={22} />
                   </div>
-
                   <div className="min-w-0">
-                    <p className="font-bold text-navy">
-                      {item.title}
-                    </p>
+                    <p className="font-bold text-navy">{item.title}</p>
                     <p className="mt-1 text-xs text-navy/50">
                       {item.description}
                     </p>
                   </div>
                 </div>
-
                 <ArrowUpRight
                   size={19}
                   className="shrink-0 text-navy/30 transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-flow-blue"
@@ -552,11 +532,18 @@ function Overview() {
   );
 }
 
-
 function Clinics({ flash, only }) {
   const [q, setQ] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+
   const [rows, load] = useList(
-    `/admin/clinics?q=${encodeURIComponent(q)}${only ? '&status=' + only : ''}`
+    `/admin/clinics?q=${encodeURIComponent(q)}${
+      only
+        ? '&status=' + only
+        : statusFilter
+          ? '&status=' + statusFilter
+          : ''
+    }`
   );
 
   const [view, setView] = useState(null);
@@ -591,8 +578,6 @@ function Clinics({ flash, only }) {
 
   return (
     <div className="space-y-5">
-
-      {/* Applications header */}
       {only && (
         <section className="relative overflow-hidden rounded-3xl border border-amber-100 bg-gradient-to-r from-amber-50 via-white to-orange-50 p-6 shadow-sm sm:p-8">
           <div className="relative flex flex-wrap items-center justify-between gap-5">
@@ -601,11 +586,9 @@ function Clinics({ flash, only }) {
                 <Clock3 size={14} />
                 VERIFICATION CENTRE
               </div>
-
               <h2 className="text-2xl font-extrabold text-navy">
                 Clinic Applications
               </h2>
-
               <p className="mt-2 max-w-xl text-sm leading-6 text-navy/60">
                 Review clinic information and submitted documents before
                 approving a clinic on FlowDesk.
@@ -624,7 +607,6 @@ function Clinics({ flash, only }) {
         </section>
       )}
 
-      {/* Search and refresh */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-bold text-navy">
@@ -645,9 +627,24 @@ function Clinics({ flash, only }) {
         </button>
       </div>
 
-      <Search value={q} onChange={setQ} />
+      <div className="flex flex-wrap items-center gap-3">
+        <Search value={q} onChange={setQ} />
 
-      {/* Pending application cards */}
+        {!only && (
+          <select
+            className="input mb-3 max-w-xs"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter clinics by status"
+          >
+            <option value="">All clinic statuses</option>
+            <option value="approved">Approved</option>
+            <option value="pending">Pending</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        )}
+      </div>
+
       {only ? (
         rows === null ? (
           <div className="grid gap-4 lg:grid-cols-2">
@@ -663,11 +660,9 @@ function Clinics({ flash, only }) {
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
               <ShieldCheck size={30} />
             </div>
-
             <h3 className="mt-4 text-lg font-extrabold text-navy">
               All caught up!
             </h3>
-
             <p className="mx-auto mt-2 max-w-sm text-sm text-navy/50">
               There are no pending clinic applications at the moment.
               New submissions will appear here.
@@ -685,7 +680,6 @@ function Clinics({ flash, only }) {
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
                       <Building2 size={23} />
                     </div>
-
                     <div className="min-w-0">
                       <h3 className="truncate font-extrabold text-navy">
                         {c.name}
@@ -695,7 +689,6 @@ function Clinics({ flash, only }) {
                       </p>
                     </div>
                   </div>
-
                   <Badge s={c.status} />
                 </div>
 
@@ -706,7 +699,6 @@ function Clinics({ flash, only }) {
                       {c.doctors ?? 0}
                     </p>
                   </div>
-
                   <div className="rounded-2xl bg-slate-50 p-3">
                     <p className="text-xs text-navy/45">Application date</p>
                     <p className="mt-1 text-sm font-bold text-navy">
@@ -719,7 +711,6 @@ function Clinics({ flash, only }) {
                   <p className="text-xs text-navy/45">
                     {c.is_demo ? 'Demo application' : 'Clinic registration'}
                   </p>
-
                   <button
                     onClick={() => open(c.id)}
                     className="inline-flex items-center gap-2 rounded-xl bg-flow-blue px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
@@ -755,7 +746,6 @@ function Clinics({ flash, only }) {
                 >
                   Review
                 </button>
-
                 <button
                   className="btn-ghost !px-3 !py-1"
                   onClick={() =>
@@ -781,24 +771,19 @@ function Clinics({ flash, only }) {
         />
       )}
 
-      {/* Application review modal */}
       {view && (
         <Modal
           title="Review clinic application"
           onClose={() => !processing && setView(null)}
         >
           <div className="space-y-5">
-
             <div className="rounded-2xl bg-blue-50 p-4">
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-blue-600">
                   <Building2 size={23} />
                 </div>
-
                 <div className="min-w-0">
-                  <h3 className="font-extrabold text-navy">
-                    {view.name}
-                  </h3>
+                  <h3 className="font-extrabold text-navy">{view.name}</h3>
                   <p className="mt-1 text-xs text-navy/55">
                     {view.category || 'Clinic'} · Application #{view.id}
                   </p>
@@ -822,7 +807,6 @@ function Clinics({ flash, only }) {
               <h4 className="mb-3 text-sm font-bold text-navy">
                 Clinic information
               </h4>
-
               <div className="space-y-3 text-sm">
                 <p className="flex items-start gap-2 text-navy/70">
                   <MapPin size={17} className="mt-0.5 shrink-0 text-flow-blue" />
@@ -833,25 +817,20 @@ function Clinics({ flash, only }) {
                     view.pincode
                   ].filter(Boolean).join(', ') || 'Address not provided'}
                 </p>
-
                 <p className="flex items-center gap-2 text-navy/70">
                   <Phone size={17} className="shrink-0 text-flow-blue" />
                   {view.phone || 'Phone not provided'}
                 </p>
-
                 <p className="flex items-center gap-2 break-all text-navy/70">
                   <Mail size={17} className="shrink-0 text-flow-blue" />
                   {view.email || 'Email not provided'}
                 </p>
-
                 <p className="break-all text-navy/70">
                   <b>Owner login:</b> {view.owner_email || 'Not available'}
                 </p>
-
                 <p className="text-navy/70">
                   <b>Description:</b> {view.description || 'Not provided'}
                 </p>
-
                 <p className="text-navy/70">
                   <b>Facilities:</b>{' '}
                   {view.facilities?.length
@@ -861,13 +840,11 @@ function Clinics({ flash, only }) {
               </div>
             </div>
 
-            {/* Clinic photos */}
             {(view.photos || []).length > 0 && (
               <div>
                 <h4 className="mb-3 text-sm font-bold text-navy">
                   Clinic photos
                 </h4>
-
                 <div className="grid grid-cols-3 gap-2">
                   {view.photos.map((p, i) => (
                     <img
@@ -881,7 +858,6 @@ function Clinics({ flash, only }) {
               </div>
             )}
 
-            {/* Documents */}
             <div>
               <h4 className="mb-3 flex items-center gap-2 text-sm font-bold text-navy">
                 <FileText size={17} />
@@ -903,7 +879,6 @@ function Clinics({ flash, only }) {
                           Licence number: {d.licence_no || 'Not provided'}
                         </p>
                       </div>
-
                       {d.file_data ? (
                         <a
                           className="text-sm font-semibold text-flow-blue hover:underline"
@@ -927,7 +902,6 @@ function Clinics({ flash, only }) {
               )}
             </div>
 
-            {/* Approval actions */}
             {view.status !== 'approved' && (
               <div className="space-y-3 border-t border-navy/10 pt-4">
                 <button
@@ -950,7 +924,6 @@ function Clinics({ flash, only }) {
                     <label className="text-sm font-semibold text-navy">
                       Reason for rejection
                     </label>
-
                     <textarea
                       className="input"
                       rows={3}
@@ -959,11 +932,9 @@ function Clinics({ flash, only }) {
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
                     />
-
                     <p className="text-right text-xs text-navy/40">
                       {reason.length}/500 characters
                     </p>
-
                     <button
                       disabled={processing || reason.trim().length < 3}
                       className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
@@ -988,7 +959,6 @@ function Clinics({ flash, only }) {
     </div>
   );
 }
-
 
 function Doctors({ flash }) {
   const [q, setQ] = useState('');
@@ -1023,7 +993,6 @@ function Doctors({ flash }) {
   return (
     <div>
       <Search value={q} onChange={setQ} />
-
       <Table
         head={['Doctor', 'Clinic', 'Specialties', 'Verified', '']}
         empty="No doctors found."
@@ -1040,7 +1009,6 @@ function Doctors({ flash }) {
               >
                 {d.verified ? 'Unverify' : 'Verify'}
               </button>
-
               <button
                 className="btn-ghost !px-3 !py-1"
                 onClick={() => del(d)}
@@ -1069,7 +1037,6 @@ function Patients({ flash }) {
           status: p.status === 'active' ? 'suspended' : 'active'
         }
       });
-
       flash('Account updated.');
       load();
     } catch (e) {
@@ -1080,7 +1047,6 @@ function Patients({ flash }) {
   return (
     <div>
       <Search value={q} onChange={setQ} />
-
       <Table
         head={['Name', 'Email', 'Joined', 'Status', '']}
         empty="No patients found."
@@ -1110,7 +1076,6 @@ function Appts() {
   const [c, setC] = useState('');
 
   const [clinics] = useList('/admin/clinics');
-
   const [rows] = useList(
     `/admin/appointments?${new URLSearchParams({
       ...(d && { date: d }),
@@ -1131,7 +1096,6 @@ function Appts() {
             <option key={x.id} value={x.id}>{x.name}</option>
           ))}
         </select>
-
         <input
           type="date"
           className="input w-auto"
@@ -1164,13 +1128,11 @@ function Specialties({ flash }) {
 
   const add = async (e) => {
     e.preventDefault();
-
     try {
       await api('/admin/specialties', {
         method: 'POST',
         body: { name: n }
       });
-
       setN('');
       flash('Specialty added.');
       load();
@@ -1181,7 +1143,6 @@ function Specialties({ flash }) {
 
   const rename = async (s) => {
     const name = prompt('New name', s.name);
-
     if (name && name !== s.name) {
       try {
         await api(`/admin/specialties/${s.id}`, {
@@ -1197,7 +1158,6 @@ function Specialties({ flash }) {
 
   const del = async (s) => {
     if (!confirm(`Delete ${s.name}? Doctors lose this tag.`)) return;
-
     try {
       await api(`/admin/specialties/${s.id}`, {
         method: 'DELETE'
@@ -1265,11 +1225,9 @@ export default function AdminDashboard() {
         <p className="mb-1 text-sm font-semibold uppercase tracking-wider text-flow-blue">
           FlowDesk Administration
         </p>
-
         <h1 className="text-3xl font-extrabold text-navy">
           {section.title}
         </h1>
-
         <p className="mt-1 text-sm text-navy/60">
           {section.description}
         </p>
