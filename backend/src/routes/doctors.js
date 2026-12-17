@@ -349,8 +349,9 @@ r.post('/:id/reviews', requireAuth('patient'), async (req, res, next) => {
     const appointment = (
       await c.query(
         `SELECT a.id, a.patient_name, a.patient_user_id,
-                d.id AS doctor_id, d.user_id AS doctor_user_id,
-                cl.owner_user_id
+            d.id AS doctor_id, d.full_name AS doctor_name,
+            d.user_id AS doctor_user_id,
+            cl.owner_user_id
          FROM appointments a
          JOIN doctors d ON d.id = a.doctor_id
          JOIN clinics cl ON cl.id = d.clinic_id
@@ -429,7 +430,7 @@ r.post('/:id/reviews', requireAuth('patient'), async (req, res, next) => {
          VALUES($1, $2)`,
         [
           appointment.owner_user_id,
-          `A new ${rating}-star review was submitted for ${appointment.doctor_user_id ? 'your doctor' : 'a doctor'} by ${appointment.patient_name}.`
+          `A new ${rating}-star review was submitted for ${appointment.doctor_name} by ${appointment.patient_name}.`
         ]
       );
     }
