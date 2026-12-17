@@ -1,6 +1,18 @@
 
+import {
+  Building2,
+  Stethoscope,
+  Users,
+  CalendarDays,
+  Clock3,
+  CheckCircle2,
+  XCircle,
+  ArrowUpRight,
+  RefreshCw,
+  Activity
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
 import {
   Badge,
@@ -90,57 +102,446 @@ const Table = ({ head, rows, empty }) =>
 
 function Overview() {
   const [s, setS] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadStats = async () => {
+    try {
+      setError('');
+      setLoading(true);
+      const data = await api('/admin/stats');
+      setS(data);
+    } catch (err) {
+      setError(err.message || 'Unable to load platform statistics.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    api('/admin/stats').then(setS).catch(() => setS(null));
+    loadStats();
   }, []);
 
-  if (!s) {
+  if (loading && !s) {
     return (
-      <div className="h-40 animate-pulse rounded-2xl bg-slate-100" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((item) => (
+          <div
+            key={item}
+            className="h-36 animate-pulse rounded-3xl bg-white"
+          />
+        ))}
+      </div>
     );
   }
 
+  if (error && !s) {
+    return (
+      <div className="rounded-2xl border border-red-200 bg-red-50 p-5">
+        <p className="font-semibold text-red-700">{error}</p>
+        <button onClick={loadStats} className="btn-primary mt-3">
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  const cards = [
+    {
+      label: 'Total Clinics',
+      value: s.clinics.total,
+      description: 'Registered on FlowDesk',
+      icon: Building2,
+      color: 'text-blue-600',
+      bg: 'bg-blue-50'
+    },
+    {
+      label: 'Active Doctors',
+      value: s.doctors,
+      description: 'Doctors on the platform',
+      icon: Stethoscope,
+      color: 'text-violet-600',
+      bg: 'bg-violet-50'
+    },
+    {
+      label: 'Registered Patients',
+      value: s.patients,
+      description: 'Patient accounts',
+      icon: Users,
+      color: 'text-emerald-600',
+      bg: 'bg-emerald-50'
+    },
+    {
+      label: 'Total Appointments',
+      value: s.appointments.total,
+      description: 'All-time bookings',
+      icon: CalendarDays,
+      color: 'text-orange-600',
+      bg: 'bg-orange-50'
+    }
+  ];
+
+  const appointmentStats = [
+    {
+      label: 'Pending',
+      value: s.appointments.pending,
+      icon: Clock3,
+      color: 'text-amber-600',
+      bg: 'bg-amber-50'
+    },
+    {
+      label: 'Confirmed',
+      value: s.appointments.confirmed,
+      icon: CheckCircle2,
+      color: 'text-blue-600',
+      bg: 'bg-blue-50'
+    },
+    {
+      label: 'Completed',
+      value: s.appointments.completed,
+      icon: CheckCircle2,
+      color: 'text-emerald-600',
+      bg: 'bg-emerald-50'
+    },
+    {
+      label: 'Cancelled',
+      value: s.appointments.cancelled,
+      icon: XCircle,
+      color: 'text-red-600',
+      bg: 'bg-red-50'
+    }
+  ];
+
   const max = Math.max(1, ...s.activity.map((a) => a.n));
 
+  const shortcuts = [
+    {
+      title: 'Review clinic applications',
+      description: `${s.clinics.pending} applications awaiting review`,
+      path: '/admin/applications',
+      icon: Building2,
+      color: 'text-amber-600',
+      bg: 'bg-amber-50'
+    },
+    {
+      title: 'Manage clinics',
+      description: 'View all registered clinics',
+      path: '/admin/clinics',
+      icon: Building2,
+      color: 'text-blue-600',
+      bg: 'bg-blue-50'
+    },
+    {
+      title: 'Manage doctors',
+      description: 'Review doctor accounts and verification',
+      path: '/admin/doctors',
+      icon: Stethoscope,
+      color: 'text-violet-600',
+      bg: 'bg-violet-50'
+    },
+    {
+      title: 'View appointments',
+      description: 'Monitor platform bookings',
+      path: '/admin/appointments',
+      icon: CalendarDays,
+      color: 'text-emerald-600',
+      bg: 'bg-emerald-50'
+    }
+  ];
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Registered clinics" value={s.clinics.total} />
-        <Stat label="Approved" value={s.clinics.approved} />
-        <Stat label="Pending applications" value={s.clinics.pending} />
-        <Stat label="Rejected" value={s.clinics.rejected} />
-        <Stat label="Doctors" value={s.doctors} />
-        <Stat label="Patients" value={s.patients} />
-        <Stat label="Appointments" value={s.appointments.total} />
-        <Stat label="Cancelled" value={s.appointments.cancelled} />
-      </div>
+    <div className="space-y-8">
 
-      <div className="rounded-2xl border border-navy/10 p-4">
-        <p className="font-bold">Bookings in the last 7 days</p>
+      {/* Platform welcome */}
+      <section className="relative overflow-hidden rounded-3xl border border-blue-100 bg-gradient-to-r from-blue-50 via-white to-sky-50 p-7 shadow-sm sm:p-9">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-blue-100/70 blur-3xl" />
 
-        {!s.activity.length ? (
-          <p className="mt-2 text-sm text-navy/60">
-            No bookings this week.
+        <div className="relative flex flex-wrap items-center justify-between gap-5">
+          <div>
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-3 py-1.5 text-xs font-bold text-flow-blue">
+              <Activity size={14} />
+              PLATFORM ADMINISTRATOR
+            </div>
+
+            <h2 className="text-3xl font-extrabold text-navy sm:text-4xl">
+              Welcome to FlowDesk
+            </h2>
+
+            <p className="mt-2 max-w-xl text-sm leading-6 text-navy/60">
+              Here's what's happening across your platform. Keep track of
+              clinics, doctors, patients and appointments from one place.
+            </p>
+          </div>
+
+          <button
+            onClick={loadStats}
+            disabled={loading}
+            className="inline-flex items-center gap-2 rounded-xl border border-blue-100 bg-white px-4 py-3 text-sm font-semibold text-flow-blue shadow-sm transition hover:bg-blue-50 disabled:opacity-50"
+          >
+            <RefreshCw
+              size={16}
+              className={loading ? 'animate-spin' : ''}
+            />
+            Refresh data
+          </button>
+        </div>
+      </section>
+
+      {error && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          {error} Showing the last successfully loaded data.
+        </div>
+      )}
+
+      {/* Main statistics */}
+      <section>
+        <div className="mb-4">
+          <h2 className="text-xl font-extrabold text-navy">
+            Platform Overview
+          </h2>
+          <p className="mt-1 text-sm text-navy/50">
+            A snapshot of your platform's growth.
           </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {cards.map((card) => {
+            const Icon = card.icon;
+
+            return (
+              <div
+                key={card.label}
+                className="group rounded-2xl border border-navy/10 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-medium text-navy/60">
+                    {card.label}
+                  </p>
+
+                  <div className={`rounded-xl p-3 ${card.bg} ${card.color} transition group-hover:scale-110`}>
+                    <Icon size={21} />
+                  </div>
+                </div>
+
+                <p className="mt-5 text-3xl font-extrabold text-navy">
+                  {card.value}
+                </p>
+
+                <p className="mt-2 text-xs text-navy/45">
+                  {card.description}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Clinic and appointment summaries */}
+      <section className="grid gap-5 lg:grid-cols-2">
+
+        <div className="rounded-3xl border border-navy/10 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-extrabold text-navy">
+            Clinic Applications
+          </h2>
+
+          <p className="mt-1 text-sm text-navy/50">
+            Current clinic registration status.
+          </p>
+
+          <div className="mt-6 grid grid-cols-3 gap-3">
+            {[
+              {
+                label: 'Approved',
+                value: s.clinics.approved,
+                color: 'text-emerald-600',
+                bg: 'bg-emerald-50'
+              },
+              {
+                label: 'Pending',
+                value: s.clinics.pending,
+                color: 'text-amber-600',
+                bg: 'bg-amber-50'
+              },
+              {
+                label: 'Rejected',
+                value: s.clinics.rejected,
+                color: 'text-red-600',
+                bg: 'bg-red-50'
+              }
+            ].map((item) => (
+              <div
+                key={item.label}
+                className={`rounded-2xl p-4 text-center ${item.bg}`}
+              >
+                <p className={`text-2xl font-extrabold ${item.color}`}>
+                  {item.value}
+                </p>
+                <p className="mt-1 text-xs font-semibold text-navy/55">
+                  {item.label}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <Link
+            to="/admin/applications"
+            className="mt-5 flex items-center justify-between rounded-xl border border-navy/10 px-4 py-3 text-sm font-semibold text-flow-blue transition hover:bg-blue-50"
+          >
+            Review applications
+            <ArrowUpRight size={17} />
+          </Link>
+        </div>
+
+        <div className="rounded-3xl border border-navy/10 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-extrabold text-navy">
+            Appointment Summary
+          </h2>
+
+          <p className="mt-1 text-sm text-navy/50">
+            Status of all appointments across FlowDesk.
+          </p>
+
+          <div className="mt-5 space-y-4">
+            {appointmentStats.map((item) => {
+              const Icon = item.icon;
+              const percentage = s.appointments.total
+                ? (item.value / s.appointments.total) * 100
+                : 0;
+
+              return (
+                <div key={item.label}>
+                  <div className="mb-2 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className={`rounded-lg p-2 ${item.bg} ${item.color}`}>
+                        <Icon size={15} />
+                      </div>
+                      <span className="text-sm font-medium text-navy/70">
+                        {item.label}
+                      </span>
+                    </div>
+
+                    <span className="text-sm font-bold text-navy">
+                      {item.value}
+                    </span>
+                  </div>
+
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-flow-blue to-flow-cyan transition-all duration-700"
+                      style={{ width: `${percentage}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Booking activity */}
+      <section className="rounded-3xl border border-navy/10 bg-white p-6 shadow-sm sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-extrabold text-navy">
+              Booking Activity
+            </h2>
+            <p className="mt-1 text-sm text-navy/50">
+              Appointment bookings created during the last 7 days.
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-blue-50 p-3 text-blue-600">
+            <Activity size={21} />
+          </div>
+        </div>
+
+        {s.activity.length === 0 ? (
+          <div className="mt-6 rounded-2xl bg-slate-50 p-10 text-center">
+            <CalendarDays className="mx-auto text-slate-300" size={32} />
+            <p className="mt-3 font-semibold text-navy">
+              No booking activity yet
+            </p>
+            <p className="mt-1 text-sm text-navy/45">
+              New bookings will appear here.
+            </p>
+          </div>
         ) : (
-          <div className="mt-3 flex h-32 items-end gap-3">
+          <div className="mt-8 flex h-48 items-end gap-3 sm:gap-5">
             {s.activity.map((a) => (
               <div
                 key={a.day}
-                className="flex flex-1 flex-col items-center gap-1"
+                className="flex h-full min-w-0 flex-1 flex-col items-center justify-end"
               >
-                <span className="text-xs">{a.n}</span>
-                <div
-                  className="w-full rounded-t-lg bg-gradient-to-t from-flow-cyan to-flow-blue"
-                  style={{ height: `${(a.n / max) * 100}%` }}
-                />
-                <span className="text-xs text-navy/60">{a.day}</span>
+                <span className="mb-2 text-xs font-bold text-navy/60">
+                  {a.n}
+                </span>
+
+                <div className="flex h-36 w-full items-end overflow-hidden rounded-t-xl bg-slate-50">
+                  <div
+                    className="w-full rounded-t-xl bg-gradient-to-t from-blue-600 to-sky-400 transition-all duration-700"
+                    style={{
+                      height: `${Math.max(
+                        a.n ? (a.n / max) * 100 : 0,
+                        a.n ? 5 : 0
+                      )}%`
+                    }}
+                  />
+                </div>
+
+                <span className="mt-3 text-center text-xs font-semibold text-navy/50">
+                  {a.day}
+                </span>
               </div>
             ))}
           </div>
         )}
-      </div>
+      </section>
+
+      {/* Quick actions */}
+      <section>
+        <div className="mb-4">
+          <h2 className="text-xl font-extrabold text-navy">
+            Quick Actions
+          </h2>
+          <p className="mt-1 text-sm text-navy/50">
+            Jump directly to important platform management pages.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          {shortcuts.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                className="group flex items-center justify-between gap-4 rounded-2xl border border-navy/10 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-md"
+              >
+                <div className="flex min-w-0 items-center gap-4">
+                  <div className={`rounded-2xl p-3 ${item.bg} ${item.color} transition group-hover:scale-110`}>
+                    <Icon size={22} />
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="font-bold text-navy">
+                      {item.title}
+                    </p>
+                    <p className="mt-1 text-xs text-navy/50">
+                      {item.description}
+                    </p>
+                  </div>
+                </div>
+
+                <ArrowUpRight
+                  size={19}
+                  className="shrink-0 text-navy/30 transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-flow-blue"
+                />
+              </Link>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }
