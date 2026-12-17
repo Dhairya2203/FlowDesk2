@@ -127,6 +127,11 @@ export default function Dashboard() {
   const [appointmentSearch, setAppointmentSearch] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [reviewAppointment, setReviewAppointment] = useState(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewError, setReviewError] = useState('');
 
   const load = async () => {
   try {
@@ -346,6 +351,46 @@ export default function Dashboard() {
       setActionLoading(false);
     }
   };
+  
+  const openReview = (appointment) => {
+  setReviewAppointment(appointment);
+  setReviewRating(5);
+  setReviewComment('');
+  setReviewError('');
+};
+
+const submitReview = async (e) => {
+  e.preventDefault();
+
+  if (!reviewAppointment) return;
+
+  if (reviewComment.trim().length < 5) {
+    setReviewError('Please write at least 5 characters.');
+    return;
+  }
+
+  try {
+    setReviewSubmitting(true);
+    setReviewError('');
+
+    await api(`/doctors/${reviewAppointment.doctor_id}/reviews`, {
+      method: 'POST',
+      body: {
+        appointmentId: reviewAppointment.id,
+        rating: Number(reviewRating),
+        comment: reviewComment.trim()
+      }
+    });
+
+    setReviewAppointment(null);
+    setMsg('Your review has been submitted successfully!');
+    await load();
+  } catch (e) {
+    setReviewError(e.message || 'Unable to submit your review.');
+  } finally {
+    setReviewSubmitting(false);
+  }
+};
 
   const filteredAppointments = (list || [])
   .filter((appointment) => {
@@ -445,6 +490,26 @@ return (
                 </button>
               </>
             )}
+            {appointment.status === 'completed' && (
+  appointment.review_id ? (
+    <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2">
+      <p className="text-xs font-bold text-emerald-700">
+        Your review · {'★'.repeat(Number(appointment.review_rating || 0))}
+      </p>
+      <p className="mt-1 max-w-xs text-xs text-emerald-800">
+        {appointment.review_comment}
+      </p>
+    </div>
+  ) : (
+    <button
+      type="button"
+      onClick={() => openReview(appointment)}
+      className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-700 transition hover:bg-amber-100"
+    >
+      ★ Write a Review
+    </button>
+  )
+)}
         </div>
       </div>
     );
@@ -943,6 +1008,103 @@ return (
             </section>
           </>
         )}
+
+        {/* Review modal */}
+{reviewAppointment && (
+  <div
+    className="fixed inset-0 z-[2100] flex items-center justify-center bg-navy/50 p-4 backdrop-blur-sm"
+    onClick={() => !reviewSubmitting && setReviewAppointment(null)}
+  >
+    <div
+      className="w-full max-w-md overflow-hidden rounded-3xl border border-white/60 bg-white shadow-2xl"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="flex items-center justify-between border-b border-slate-100 p-5">
+        <div>
+          <h2 className="text-lg font-extrabold text-navy">
+            Review Your Doctor
+          </h2>
+          <p className="mt-1 text-sm text-navy/50">
+            {reviewAppointment.doctor}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          disabled={reviewSubmitting}
+          onClick={() => setReviewAppointment(null)}
+          className="rounded-full p-2 text-slate-400 transition hover:bg-slate-100"
+        >
+          <X size={19} />
+        </button>
+      </div>
+
+      <form onSubmit={submitReview} className="space-y-5 p-5">
+        <div>
+          <label className="block text-sm font-bold text-navy">
+            Your rating
+          </label>
+
+          <div className="mt-3 flex items-center gap-2">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button
+                key={star}
+                type="button"
+                onClick={() => setReviewRating(star)}
+                className={`text-3xl transition hover:scale-110 ${
+                  star <= reviewRating
+                    ? 'text-amber-400'
+                    : 'text-slate-200'
+                }`}
+              >
+                ★
+              </button>
+            ))}
+          </div>
+
+          <p className="mt-1 text-xs text-navy/45">
+            {reviewRating} out of 5 stars
+          </p>
+        </div>
+
+        <div>
+          <label className="block text-sm font-bold text-navy">
+            Share your experience
+          </label>
+
+          <textarea
+            required
+            minLength={5}
+            maxLength={1000}
+            rows={4}
+            value={reviewComment}
+            onChange={(e) => setReviewComment(e.target.value)}
+            placeholder="How was your experience with the doctor?"
+            className="mt-2 w-full resize-none rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-navy outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+          />
+
+          <p className="mt-1 text-right text-xs text-navy/40">
+            {reviewComment.length}/1000
+          </p>
+        </div>
+
+        {reviewError && (
+          <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">
+            {reviewError}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={reviewSubmitting || reviewComment.trim().length < 5}
+          className="w-full rounded-xl bg-blue-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {reviewSubmitting ? 'Submitting...' : 'Submit Review'}
+        </button>
+      </form>
+    </div>
+  </div>
+)}
 
         {/* Reschedule modal */}
         {resched && (
