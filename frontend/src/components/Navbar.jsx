@@ -171,8 +171,14 @@ export default function Navbar() {
       { label: 'My Profile', path: '/doctor/profile', icon: UserRoundCog }
     ],
     admin: [
-      { label: 'Admin dashboard', path: '/admin', icon: LayoutDashboard }
-    ]
+  { label: 'Overview', path: '/admin', icon: LayoutDashboard },
+  { label: 'Clinic Applications', path: '/admin/applications', icon: FileText },
+  { label: 'Clinics', path: '/admin/clinics', icon: Building2 },
+  { label: 'Doctors', path: '/admin/doctors', icon: Stethoscope },
+  { label: 'Patients', path: '/admin/patients', icon: Users },
+  { label: 'Appointments', path: '/admin/appointments', icon: CalendarDays },
+  { label: 'Specialties', path: '/admin/specialties', icon: UserRoundCog }
+]
   };
 
   const footerItems = [

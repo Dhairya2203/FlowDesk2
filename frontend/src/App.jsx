@@ -89,7 +89,7 @@ export default function App() {
           <Route path="/doctor/availability" element={<Guard role="doctor"><DoctorAvailability /></Guard>} />
           <Route path="/doctor/patients" element={<Guard role="doctor"><DoctorPatients /></Guard>} />
           <Route path="/doctor/profile" element={<Guard role="doctor"><DoctorSection /></Guard>} />
-          <Route path="/admin" element={<Guard role="admin"><AdminDashboard /></Guard>} />
+          <Route path="/admin/*" element={<Guard role="admin"><AdminDashboard /></Guard>} />
           <Route path="/info/:slug" element={<Info />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
