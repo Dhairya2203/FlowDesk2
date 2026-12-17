@@ -264,8 +264,27 @@ r.get('/appointments', async (req, res) => {
   const p = [req.clinic.id]; let w = '';
   if (req.query.doctorId) { p.push(Number(req.query.doctorId)); w += ` AND d.id=$${p.length}`; }
   if (/^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '')) { p.push(req.query.date); w += ` AND ${TZ}::date=$${p.length}::date`; }
-  res.json({ ok: true, data: (await pool.query(`SELECT a.id,a.status,a.patient_name,a.phone,a.email,a.created_at,a.doctor_id,d.full_name doctor,s.starts_at FROM appointments a JOIN slots s ON s.id=a.slot_id JOIN doctors d ON d.id=a.doctor_id
-    WHERE d.clinic_id=$1${w} ORDER BY s.starts_at DESC LIMIT 200`, p)).rows });
+  res.json({ ok: true, data: (await pool.query(`SELECT
+  a.id,
+  a.status,
+  a.patient_name,
+  a.phone,
+  a.email,
+  a.created_at,
+  a.doctor_id,
+  d.full_name AS doctor,
+  s.starts_at,
+  r.id AS review_id,
+  r.rating AS review_rating,
+  r.comment AS review_comment,
+  r.created_at AS review_created_at
+FROM appointments a
+JOIN slots s ON s.id = a.slot_id
+JOIN doctors d ON d.id = a.doctor_id
+LEFT JOIN reviews r ON r.appointment_id = a.id
+WHERE d.clinic_id = $1${w}
+ORDER BY s.starts_at DESC
+LIMIT 200`, p)).rows });
 });
 const ownAppt = async (req) => { const a = (await pool.query('SELECT a.* FROM appointments a JOIN doctors d ON d.id=a.doctor_id WHERE a.id=$1 AND d.clinic_id=$2', [Number(req.params.id) || 0, req.clinic.id])).rows[0]; if (!a) throw Object.assign(new Error('Appointment not found'), { status: 404 }); return a; };
 r.patch('/appointments/:id', async (req, res, next) => {

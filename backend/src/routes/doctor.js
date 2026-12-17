@@ -219,6 +219,10 @@ r.get('/appointments', async (req, res) => {
         a.phone,
         a.email,
         a.created_at,
+        r.id AS review_id,
+        r.rating AS review_rating,
+        r.comment AS review_comment,
+        r.created_at AS review_created_at,
         s.starts_at,
         s.ends_at,
         COALESCE(a.patient_date_of_birth, p.date_of_birth) AS patient_date_of_birth,
@@ -232,6 +236,7 @@ r.get('/appointments', async (req, res) => {
        FROM appointments a
        JOIN slots s ON s.id = a.slot_id
        LEFT JOIN patients p ON p.user_id = a.patient_user_id
+       LEFT JOIN reviews r ON r.appointment_id = a.id
        WHERE a.doctor_id = $1
        ORDER BY s.starts_at DESC`,
       [req.doctor.id]

@@ -4,8 +4,24 @@ import { pool } from '../config/db.js';
 import { requireAuth } from '../middleware/auth.js';
 
 const r = Router();
-const LIST = `SELECT a.id,a.doctor_id,a.status,a.patient_name,s.starts_at,s.ends_at,d.full_name AS doctor,c.name AS clinic
-  FROM appointments a JOIN slots s ON s.id=a.slot_id JOIN doctors d ON d.id=a.doctor_id JOIN clinics c ON c.id=d.clinic_id`;
+const LIST = `SELECT
+  a.id,
+  a.doctor_id,
+  a.status,
+  a.patient_name,
+  s.starts_at,
+  s.ends_at,
+  d.full_name AS doctor,
+  c.name AS clinic,
+  r.id AS review_id,
+  r.rating AS review_rating,
+  r.comment AS review_comment,
+  r.created_at AS review_created_at
+  FROM appointments a
+  JOIN slots s ON s.id = a.slot_id
+  JOIN doctors d ON d.id = a.doctor_id
+  JOIN clinics c ON c.id = d.clinic_id
+  LEFT JOIN reviews r ON r.appointment_id = a.id`;
 
 // Guest or logged-in booking. Conflict-safe via row lock + partial unique index.
 r.post('/', async (req, res, next) => {
