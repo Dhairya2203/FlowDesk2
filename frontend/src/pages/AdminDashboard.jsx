@@ -960,252 +960,1052 @@ function Clinics({ flash, only }) {
   );
 }
 
+
 function Doctors({ flash }) {
   const [q, setQ] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [busyId, setBusyId] = useState(null);
+
   const [rows, load] = useList(
     `/admin/doctors?q=${encodeURIComponent(q)}`
   );
 
-  const verify = async (d) => {
+  const doctors = rows || [];
+
+  const verifiedCount = doctors.filter((d) => d.verified).length;
+  const unverifiedCount = doctors.length - verifiedCount;
+
+  const filteredDoctors = doctors.filter((d) => {
+    if (filter === 'verified') return d.verified;
+    if (filter === 'unverified') return !d.verified;
+    return true;
+  });
+
+  const verify = async (doctor) => {
     try {
-      await api(`/admin/doctors/${d.id}/verify`, {
+      setBusyId(doctor.id);
+
+      await api(`/admin/doctors/${doctor.id}/verify`, {
         method: 'POST',
-        body: { verified: !d.verified }
+        body: { verified: !doctor.verified }
       });
-      load();
+
+      flash(
+        doctor.verified
+          ? 'Doctor verification removed.'
+          : 'Doctor verified successfully.'
+      );
+
+      await load();
     } catch (e) {
-      flash(e.message);
+      flash(e.message || 'Unable to update doctor verification.');
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const del = async (d) => {
-    if (!confirm(`Remove ${d.full_name} from the platform?`)) return;
+  const removeDoctor = async (doctor) => {
+    const confirmed = window.confirm(
+      `Remove ${doctor.full_name} from FlowDesk? Future pending and confirmed appointments for this doctor will be cancelled.`
+    );
+
+    if (!confirmed) return;
 
     try {
-      await api(`/admin/doctors/${d.id}`, { method: 'DELETE' });
-      flash('Doctor removed.');
-      load();
+      setBusyId(doctor.id);
+
+      await api(`/admin/doctors/${doctor.id}`, {
+        method: 'DELETE'
+      });
+
+      flash('Doctor removed from FlowDesk.');
+      await load();
     } catch (e) {
-      flash(e.message);
+      flash(e.message || 'Unable to remove doctor.');
+    } finally {
+      setBusyId(null);
     }
   };
+
+  const filters = [
+    { id: 'all', label: 'All doctors', count: doctors.length },
+    { id: 'verified', label: 'Verified', count: verifiedCount },
+    { id: 'unverified', label: 'Unverified', count: unverifiedCount }
+  ];
 
   return (
-    <div>
-      <Search value={q} onChange={setQ} />
-      <Table
-        head={['Doctor', 'Clinic', 'Specialties', 'Verified', '']}
-        empty="No doctors found."
-        rows={rows?.map((d) => (
-          <tr key={d.id} className="border-t border-navy/10">
-            <td className="p-2 font-semibold">{d.full_name}</td>
-            <td>{d.clinic}</td>
-            <td>{d.specialties.join(', ')}</td>
-            <td>{d.verified ? 'Yes' : 'No'}</td>
-            <td className="space-x-1 whitespace-nowrap">
+    <div className="space-y-6">
+      {/* Statistics */}
+      <section className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-navy/10 bg-white p-5 shadow-sm">
+          <p className="text-sm font-medium text-navy/55">
+            Total doctors
+          </p>
+          <p className="mt-2 text-3xl font-extrabold text-navy">
+            {rows === null ? '–' : doctors.length}
+          </p>
+          <p className="mt-1 text-xs text-navy/45">
+            Matching your search
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
+          <p className="text-sm font-medium text-navy/55">
+            Verified doctors
+          </p>
+          <p className="mt-2 text-3xl font-extrabold text-emerald-600">
+            {rows === null ? '–' : verifiedCount}
+          </p>
+          <p className="mt-1 text-xs text-navy/45">
+            Verified on FlowDesk
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
+          <p className="text-sm font-medium text-navy/55">
+            Awaiting verification
+          </p>
+          <p className="mt-2 text-3xl font-extrabold text-amber-600">
+            {rows === null ? '–' : unverifiedCount}
+          </p>
+          <p className="mt-1 text-xs text-navy/45">
+            Require admin review
+          </p>
+        </div>
+      </section>
+
+      {/* Doctor directory */}
+      <section className="overflow-hidden rounded-3xl border border-navy/10 bg-white shadow-sm">
+        <div className="border-b border-navy/10 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold text-navy">
+                Doctor Directory
+              </h2>
+              <p className="mt-1 text-sm text-navy/50">
+                Search, verify and manage doctors registered on FlowDesk.
+              </p>
+            </div>
+
+            <button
+              onClick={load}
+              className="rounded-xl border border-navy/10 px-4 py-2 text-sm font-semibold text-flow-blue transition hover:bg-blue-50"
+            >
+              Refresh
+            </button>
+          </div>
+
+          <div className="mt-5">
+            <Search value={q} onChange={setQ} />
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {filters.map((item) => (
               <button
-                className="btn-ghost !px-3 !py-1"
-                onClick={() => verify(d)}
+                key={item.id}
+                onClick={() => setFilter(item.id)}
+                className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                  filter === item.id
+                    ? 'bg-flow-blue text-white shadow-sm'
+                    : 'border border-navy/10 bg-white text-navy/60 hover:bg-blue-50 hover:text-flow-blue'
+                }`}
               >
-                {d.verified ? 'Unverify' : 'Verify'}
+                {item.label}
+                <span
+                  className={`ml-2 ${
+                    filter === item.id
+                      ? 'text-white/80'
+                      : 'text-navy/40'
+                  }`}
+                >
+                  {rows === null ? '–' : item.count}
+                </span>
               </button>
-              <button
-                className="btn-ghost !px-3 !py-1"
-                onClick={() => del(d)}
-              >
-                Remove
-              </button>
-            </td>
-          </tr>
-        ))}
-      />
+            ))}
+          </div>
+        </div>
+
+        {rows === null ? (
+          <div className="space-y-3 p-6">
+            {[1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className="h-16 animate-pulse rounded-xl bg-slate-100"
+              />
+            ))}
+          </div>
+        ) : filteredDoctors.length === 0 ? (
+          <div className="p-8 text-center">
+            <p className="font-semibold text-navy">
+              No doctors found
+            </p>
+            <p className="mt-1 text-sm text-navy/50">
+              Try another search or verification filter.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[850px] text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-navy/50">
+                <tr>
+                  <th className="px-5 py-4">Doctor</th>
+                  <th className="px-5 py-4">Clinic</th>
+                  <th className="px-5 py-4">Specialties</th>
+                  <th className="px-5 py-4">Consultation fee</th>
+                  <th className="px-5 py-4">Verification</th>
+                  <th className="px-5 py-4 text-right">Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {filteredDoctors.map((d) => (
+                  <tr
+                    key={d.id}
+                    className="border-t border-navy/10 transition hover:bg-slate-50/70"
+                  >
+                    <td className="px-5 py-4">
+                      <p className="font-bold text-navy">
+                        {d.full_name}
+                      </p>
+                      <p className="mt-1 text-xs text-navy/40">
+                        Doctor ID: {d.id}
+                      </p>
+                    </td>
+
+                    <td className="px-5 py-4 font-medium text-navy/70">
+                      {d.clinic || '—'}
+                    </td>
+
+                    <td className="max-w-[220px] px-5 py-4">
+                      <div className="flex flex-wrap gap-1.5">
+                        {d.specialties?.length ? (
+                          d.specialties.map((specialty) => (
+                            <span
+                              key={specialty}
+                              className="rounded-lg bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700"
+                            >
+                              {specialty}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-navy/40">
+                            Not specified
+                          </span>
+                        )}
+                      </div>
+                    </td>
+
+                    <td className="px-5 py-4 font-semibold text-navy">
+                      {d.fee != null
+                        ? `₹${Number(d.fee).toLocaleString('en-IN')}`
+                        : 'Not set'}
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                          d.verified
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-amber-50 text-amber-700'
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            d.verified
+                              ? 'bg-emerald-500'
+                              : 'bg-amber-500'
+                          }`}
+                        />
+                        {d.verified ? 'Verified' : 'Unverified'}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <div className="flex justify-end gap-2">
+                        <button
+                          disabled={busyId === d.id}
+                          onClick={() => verify(d)}
+                          className="rounded-lg border border-blue-100 px-3 py-2 text-xs font-semibold text-flow-blue transition hover:bg-blue-50 disabled:opacity-50"
+                        >
+                          {busyId === d.id
+                            ? 'Please wait…'
+                            : d.verified
+                              ? 'Unverify'
+                              : 'Verify'}
+                        </button>
+
+                        <button
+                          disabled={busyId === d.id}
+                          onClick={() => removeDoctor(d)}
+                          className="rounded-lg border border-red-100 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
 
+
+
 function Patients({ flash }) {
   const [q, setQ] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [processing, setProcessing] = useState(null);
+
   const [rows, load] = useList(
     `/admin/patients?q=${encodeURIComponent(q)}`
   );
 
+  const activeCount = rows?.filter((p) => p.status === 'active').length ?? 0;
+  const suspendedCount = rows?.filter((p) => p.status === 'suspended').length ?? 0;
+
+  const filteredRows = rows?.filter((p) => {
+    if (statusFilter === 'active') return p.status === 'active';
+    if (statusFilter === 'suspended') return p.status === 'suspended';
+    return true;
+  });
+
   const toggle = async (p) => {
+    const nextStatus = p.status === 'active' ? 'suspended' : 'active';
+
     try {
+      setProcessing(p.id);
+
       await api(`/admin/patients/${p.id}`, {
         method: 'PATCH',
-        body: {
-          status: p.status === 'active' ? 'suspended' : 'active'
-        }
+        body: { status: nextStatus }
       });
-      flash('Account updated.');
+
+      flash(
+        nextStatus === 'suspended'
+          ? 'Patient account suspended.'
+          : 'Patient account reactivated.'
+      );
+
       load();
     } catch (e) {
       flash(e.message);
+    } finally {
+      setProcessing(null);
     }
   };
 
   return (
-    <div>
-      <Search value={q} onChange={setQ} />
-      <Table
-        head={['Name', 'Email', 'Joined', 'Status', '']}
-        empty="No patients found."
-        rows={rows?.map((p) => (
-          <tr key={p.id} className="border-t border-navy/10">
-            <td className="p-2 font-semibold">{p.full_name}</td>
-            <td>{p.email}</td>
-            <td>{when(p.created_at)}</td>
-            <td><Badge s={p.status} /></td>
-            <td>
+    <div className="space-y-6">
+      <section className="rounded-3xl border border-blue-100 bg-gradient-to-r from-blue-50 via-white to-sky-50 p-6 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-3 py-1.5 text-xs font-bold text-flow-blue">
+              <Users size={14} />
+              PATIENT MANAGEMENT
+            </div>
+
+            <h2 className="text-2xl font-extrabold text-navy">
+              Patient Directory
+            </h2>
+
+            <p className="mt-2 max-w-xl text-sm leading-6 text-navy/60">
+              View registered patients and manage their platform accounts.
+            </p>
+          </div>
+
+          <button
+            onClick={load}
+            className="rounded-xl border border-blue-100 bg-white px-4 py-2.5 text-sm font-semibold text-flow-blue transition hover:bg-blue-50"
+          >
+            <span className="inline-flex items-center gap-2">
+              <RefreshCw size={16} />
+              Refresh
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-navy/10 bg-white p-5 shadow-sm">
+          <p className="text-sm font-medium text-navy/50">
+            Total Patients
+          </p>
+          <p className="mt-2 text-3xl font-extrabold text-navy">
+            {rows?.length ?? '–'}
+          </p>
+          <p className="mt-1 text-xs text-navy/40">
+            Matching search results
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
+          <p className="text-sm font-medium text-navy/50">
+            Active Accounts
+          </p>
+          <p className="mt-2 text-3xl font-extrabold text-emerald-600">
+            {rows === null ? '–' : activeCount}
+          </p>
+          <p className="mt-1 text-xs text-navy/40">
+            Currently active
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-red-100 bg-white p-5 shadow-sm">
+          <p className="text-sm font-medium text-navy/50">
+            Suspended Accounts
+          </p>
+          <p className="mt-2 text-3xl font-extrabold text-red-600">
+            {rows === null ? '–' : suspendedCount}
+          </p>
+          <p className="mt-1 text-xs text-navy/40">
+            Currently suspended
+          </p>
+        </div>
+      </section>
+
+      <section className="rounded-3xl border border-navy/10 bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-extrabold text-navy">
+              Registered Patients
+            </h3>
+            <p className="mt-1 text-sm text-navy/50">
+              Search and manage patient accounts.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <Search value={q} onChange={setQ} />
+
+          <div className="mb-3 flex flex-wrap gap-2">
+            {[
+              { label: 'All', value: 'all' },
+              { label: 'Active', value: 'active' },
+              { label: 'Suspended', value: 'suspended' }
+            ].map((item) => (
               <button
-                className="btn-ghost !px-3 !py-1"
-                onClick={() => toggle(p)}
+                key={item.value}
+                onClick={() => setStatusFilter(item.value)}
+                className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                  statusFilter === item.value
+                    ? 'bg-flow-blue text-white shadow-sm'
+                    : 'border border-navy/10 bg-white text-navy/60 hover:bg-blue-50'
+                }`}
               >
-                {p.status === 'active' ? 'Suspend' : 'Reactivate'}
+                {item.label}
               </button>
-            </td>
-          </tr>
-        ))}
-      />
+            ))}
+          </div>
+        </div>
+
+        <Table
+          head={['Patient', 'Email', 'Phone', 'Joined', 'Status', '']}
+          empty="No patients found."
+          rows={filteredRows?.map((p) => (
+            <tr key={p.id} className="border-t border-navy/10 transition hover:bg-slate-50/70">
+              <td className="p-3">
+                <div className="font-bold text-navy">
+                  {p.full_name || 'Unnamed patient'}
+                </div>
+                <p className="mt-1 text-xs text-navy/40">
+                  Patient #{p.id}
+                </p>
+              </td>
+
+              <td className="p-3 text-navy/70">
+                {p.email}
+              </td>
+
+              <td className="p-3 text-navy/60">
+                {p.phone || 'Not provided'}
+              </td>
+
+              <td className="p-3 text-navy/60">
+                {when(p.created_at)}
+              </td>
+
+              <td className="p-3">
+                <Badge s={p.status} />
+              </td>
+
+              <td className="p-3">
+                <button
+                  disabled={processing === p.id}
+                  className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                    p.status === 'active'
+                      ? 'border border-red-200 bg-red-50 text-red-600 hover:bg-red-100'
+                      : 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                  }`}
+                  onClick={() => toggle(p)}
+                >
+                  {processing === p.id
+                    ? 'Updating...'
+                    : p.status === 'active'
+                      ? 'Suspend'
+                      : 'Reactivate'}
+                </button>
+              </td>
+            </tr>
+          ))}
+        />
+      </section>
     </div>
   );
 }
 
+
+
 function Appts() {
   const [d, setD] = useState('');
   const [c, setC] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
 
-  const [clinics] = useList('/admin/clinics');
-  const [rows] = useList(
+  const [clinics, loadClinics] = useList('/admin/clinics');
+
+  const [rows, loadRows] = useList(
     `/admin/appointments?${new URLSearchParams({
       ...(d && { date: d }),
       ...(c && { clinicId: c })
     })}`
   );
 
-  return (
-    <div>
-      <div className="mb-3 flex flex-wrap gap-2">
-        <select
-          className="input w-auto"
-          value={c}
-          onChange={(e) => setC(e.target.value)}
-        >
-          <option value="">All clinics</option>
-          {clinics?.map((x) => (
-            <option key={x.id} value={x.id}>{x.name}</option>
-          ))}
-        </select>
-        <input
-          type="date"
-          className="input w-auto"
-          value={d}
-          onChange={(e) => setD(e.target.value)}
-          aria-label="Date"
-        />
-      </div>
+  const filteredRows = rows?.filter((a) =>
+    statusFilter === 'all' || a.status === statusFilter
+  );
 
-      <Table
-        head={['When', 'Clinic', 'Doctor', 'Patient', 'Status']}
-        empty="No appointments match."
-        rows={rows?.map((a) => (
-          <tr key={a.id} className="border-t border-navy/10">
-            <td className="p-2">{when(a.starts_at)}</td>
-            <td>{a.clinic}</td>
-            <td>{a.doctor}</td>
-            <td>{a.patient_name}</td>
-            <td><Badge s={a.status} /></td>
-          </tr>
+  const count = (status) =>
+    rows?.filter((a) => a.status === status).length ?? 0;
+
+  const refresh = () => {
+    loadClinics();
+    loadRows();
+  };
+
+  const clearFilters = () => {
+    setD('');
+    setC('');
+    setStatusFilter('all');
+  };
+
+  return (
+    <div className="space-y-6">
+      <section className="rounded-3xl border border-blue-100 bg-gradient-to-r from-blue-50 via-white to-sky-50 p-6 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-3 py-1.5 text-xs font-bold text-flow-blue">
+              <CalendarDays size={14} />
+              PLATFORM MONITORING
+            </div>
+
+            <h2 className="text-2xl font-extrabold text-navy">
+              Appointment Management
+            </h2>
+
+            <p className="mt-2 max-w-xl text-sm leading-6 text-navy/60">
+              Monitor bookings across all registered clinics and track their
+              current status.
+            </p>
+          </div>
+
+          <button
+            onClick={refresh}
+            className="rounded-xl border border-blue-100 bg-white px-4 py-2.5 text-sm font-semibold text-flow-blue transition hover:bg-blue-50"
+          >
+            <span className="inline-flex items-center gap-2">
+              <RefreshCw size={16} />
+              Refresh
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          {
+            label: 'Total Bookings',
+            value: rows?.length,
+            color: 'text-navy',
+            bg: 'border-navy/10'
+          },
+          {
+            label: 'Pending',
+            value: count('pending'),
+            color: 'text-amber-600',
+            bg: 'border-amber-100'
+          },
+          {
+            label: 'Confirmed',
+            value: count('confirmed'),
+            color: 'text-blue-600',
+            bg: 'border-blue-100'
+          },
+          {
+            label: 'Completed',
+            value: count('completed'),
+            color: 'text-emerald-600',
+            bg: 'border-emerald-100'
+          }
+        ].map((item) => (
+          <div
+            key={item.label}
+            className={`rounded-2xl border ${item.bg} bg-white p-5 shadow-sm`}
+          >
+            <p className="text-sm font-medium text-navy/50">
+              {item.label}
+            </p>
+            <p className={`mt-2 text-3xl font-extrabold ${item.color}`}>
+              {rows === null ? '–' : item.value}
+            </p>
+            <p className="mt-1 text-xs text-navy/40">
+              Current results
+            </p>
+          </div>
         ))}
-      />
+      </section>
+
+      <section className="rounded-3xl border border-navy/10 bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-extrabold text-navy">
+              All Appointments
+            </h3>
+            <p className="mt-1 text-sm text-navy/50">
+              Filter and monitor platform bookings.
+            </p>
+          </div>
+
+          <button
+            onClick={clearFilters}
+            className="rounded-lg border border-navy/10 px-3 py-2 text-xs font-semibold text-navy/60 transition hover:bg-slate-50"
+          >
+            Clear filters
+          </button>
+        </div>
+
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-2 block text-xs font-semibold text-navy/60">
+              Filter by clinic
+            </label>
+            <select
+              className="input w-full"
+              value={c}
+              onChange={(e) => setC(e.target.value)}
+            >
+              <option value="">All clinics</option>
+              {clinics?.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-xs font-semibold text-navy/60">
+              Filter by date
+            </label>
+            <input
+              type="date"
+              className="input w-full"
+              value={d}
+              onChange={(e) => setD(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="mt-5">
+          <p className="mb-3 text-xs font-semibold text-navy/50">
+            APPOINTMENT STATUS
+          </p>
+
+          <div className="flex flex-wrap gap-2">
+            {[
+              { label: 'All', value: 'all' },
+              { label: 'Pending', value: 'pending' },
+              { label: 'Confirmed', value: 'confirmed' },
+              { label: 'Completed', value: 'completed' },
+              { label: 'Cancelled', value: 'cancelled' }
+            ].map((item) => (
+              <button
+                key={item.value}
+                onClick={() => setStatusFilter(item.value)}
+                className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                  statusFilter === item.value
+                    ? 'bg-flow-blue text-white shadow-sm'
+                    : 'border border-navy/10 bg-white text-navy/60 hover:bg-blue-50'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-6">
+          <Table
+            head={['Appointment', 'Date & Time', 'Clinic', 'Doctor', 'Patient', 'Status']}
+            empty="No appointments match these filters."
+            rows={filteredRows?.map((a) => (
+              <tr
+                key={a.id}
+                className="border-t border-navy/10 transition hover:bg-slate-50/70"
+              >
+                <td className="p-3">
+                  <span className="font-bold text-navy">
+                    #{a.id}
+                  </span>
+                </td>
+
+                <td className="p-3 whitespace-nowrap">
+                  <p className="font-semibold text-navy">
+                    {when(a.starts_at)}
+                  </p>
+                </td>
+
+                <td className="p-3 text-navy/70">
+                  {a.clinic || '—'}
+                </td>
+
+                <td className="p-3 text-navy/70">
+                  {a.doctor || '—'}
+                </td>
+
+                <td className="p-3 font-medium text-navy">
+                  {a.patient_name || 'Guest patient'}
+                </td>
+
+                <td className="p-3">
+                  <Badge s={a.status} />
+                </td>
+              </tr>
+            ))}
+          />
+        </div>
+      </section>
     </div>
   );
 }
 
+
+
 function Specialties({ flash }) {
   const [rows, load] = useList('/doctors/specialties');
-  const [n, setN] = useState('');
+  const [name, setName] = useState('');
+  const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState(null);
+  const [editName, setEditName] = useState('');
+  const [processing, setProcessing] = useState(false);
+
+  const filteredRows = rows?.filter((s) =>
+    s.name.toLowerCase().includes(search.toLowerCase())
+  );
 
   const add = async (e) => {
     e.preventDefault();
+
+    const cleanName = name.trim();
+
+    if (cleanName.length < 2) {
+      flash('Specialty name must contain at least 2 characters.');
+      return;
+    }
+
     try {
+      setProcessing(true);
+
       await api('/admin/specialties', {
         method: 'POST',
-        body: { name: n }
+        body: { name: cleanName }
       });
-      setN('');
-      flash('Specialty added.');
+
+      setName('');
+      flash('Specialty added successfully.');
       load();
-    } catch (x) {
-      flash(x.message);
+    } catch (e) {
+      flash(e.message);
+    } finally {
+      setProcessing(false);
     }
   };
 
-  const rename = async (s) => {
-    const name = prompt('New name', s.name);
-    if (name && name !== s.name) {
-      try {
-        await api(`/admin/specialties/${s.id}`, {
-          method: 'PUT',
-          body: { name }
-        });
-        load();
-      } catch (x) {
-        flash(x.message);
-      }
+  const startEdit = (s) => {
+    setEditing(s.id);
+    setEditName(s.name);
+  };
+
+  const cancelEdit = () => {
+    setEditing(null);
+    setEditName('');
+  };
+
+  const saveEdit = async (s) => {
+    const cleanName = editName.trim();
+
+    if (cleanName.length < 2) {
+      flash('Specialty name must contain at least 2 characters.');
+      return;
+    }
+
+    try {
+      setProcessing(true);
+
+      await api(`/admin/specialties/${s.id}`, {
+        method: 'PUT',
+        body: { name: cleanName }
+      });
+
+      cancelEdit();
+      flash('Specialty updated successfully.');
+      load();
+    } catch (e) {
+      flash(e.message);
+    } finally {
+      setProcessing(false);
     }
   };
 
   const del = async (s) => {
-    if (!confirm(`Delete ${s.name}? Doctors lose this tag.`)) return;
+    if (!confirm(
+      `Delete "${s.name}"? Doctors currently using this specialty may lose this tag.`
+    )) return;
+
     try {
+      setProcessing(true);
+
       await api(`/admin/specialties/${s.id}`, {
         method: 'DELETE'
       });
+
+      flash('Specialty deleted.');
       load();
-    } catch (x) {
-      flash(x.message);
+    } catch (e) {
+      flash(e.message);
+    } finally {
+      setProcessing(false);
     }
   };
 
   return (
-    <div>
-      <form onSubmit={add} className="mb-3 flex gap-2">
-        <input
-          required
-          className="input max-w-xs"
-          placeholder="New specialty"
-          value={n}
-          onChange={(e) => setN(e.target.value)}
-        />
-        <button className="btn-primary">Add</button>
-      </form>
+    <div className="space-y-6">
+      <section className="rounded-3xl border border-blue-100 bg-gradient-to-r from-blue-50 via-white to-sky-50 p-6 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-3 py-1.5 text-xs font-bold text-flow-blue">
+              <Stethoscope size={14} />
+              PLATFORM CONFIGURATION
+            </div>
 
-      <div className="flex flex-wrap gap-2">
-        {rows?.map((s) => (
-          <span
-            key={s.id}
-            className="flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-sm"
+            <h2 className="text-2xl font-extrabold text-navy">
+              Specialty Management
+            </h2>
+
+            <p className="mt-2 max-w-xl text-sm leading-6 text-navy/60">
+              Manage medical specialties available to clinics and doctors
+              across FlowDesk.
+            </p>
+          </div>
+
+          <button
+            onClick={load}
+            className="rounded-xl border border-blue-100 bg-white px-4 py-2.5 text-sm font-semibold text-flow-blue transition hover:bg-blue-50"
           >
-            {s.name}
-            <button
-              onClick={() => rename(s)}
-              className="text-flow-blue"
-            >
-              Edit
-            </button>
-            <button
-              onClick={() => del(s)}
-              className="text-red-600"
-            >
-              Delete
-            </button>
+            <span className="inline-flex items-center gap-2">
+              <RefreshCw size={16} />
+              Refresh
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl border border-navy/10 bg-white p-5 shadow-sm">
+          <p className="text-sm font-medium text-navy/50">
+            Total Specialties
+          </p>
+          <p className="mt-2 text-3xl font-extrabold text-navy">
+            {rows?.length ?? '–'}
+          </p>
+          <p className="mt-1 text-xs text-navy/40">
+            Available on the platform
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm">
+          <p className="text-sm font-medium text-navy/50">
+            Search Results
+          </p>
+          <p className="mt-2 text-3xl font-extrabold text-flow-blue">
+            {filteredRows?.length ?? '–'}
+          </p>
+          <p className="mt-1 text-xs text-navy/40">
+            Matching specialties
+          </p>
+        </div>
+      </section>
+
+      <section className="rounded-3xl border border-navy/10 bg-white p-5 shadow-sm sm:p-6">
+        <div className="mb-5">
+          <h3 className="text-lg font-extrabold text-navy">
+            Add a Specialty
+          </h3>
+          <p className="mt-1 text-sm text-navy/50">
+            Add a new specialty to the platform's directory.
+          </p>
+        </div>
+
+        <form
+          onSubmit={add}
+          className="flex flex-col gap-3 sm:flex-row"
+        >
+          <input
+            required
+            minLength={2}
+            maxLength={60}
+            className="input flex-1"
+            placeholder="e.g. Dermatology, Cardiology, Neurology"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+
+          <button
+            disabled={processing || name.trim().length < 2}
+            className="btn-primary whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {processing ? 'Please wait...' : '+ Add Specialty'}
+          </button>
+        </form>
+      </section>
+
+      <section className="rounded-3xl border border-navy/10 bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-extrabold text-navy">
+              Specialty Directory
+            </h3>
+            <p className="mt-1 text-sm text-navy/50">
+              Edit or remove existing specialties.
+            </p>
+          </div>
+
+          <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-flow-blue">
+            {rows?.length ?? 0} specialties
           </span>
-        ))}
-      </div>
+        </div>
+
+        <div className="mt-5">
+          <Search value={search} onChange={setSearch} />
+        </div>
+
+        {rows === null ? (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div
+                key={i}
+                className="h-20 animate-pulse rounded-2xl bg-slate-100"
+              />
+            ))}
+          </div>
+        ) : !filteredRows.length ? (
+          <Empty>
+            {search
+              ? 'No specialties match your search.'
+              : 'No specialties have been added yet.'}
+          </Empty>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredRows.map((s) => (
+              <div
+                key={s.id}
+                className="rounded-2xl border border-navy/10 bg-white p-4 transition hover:border-blue-200 hover:shadow-sm"
+              >
+                {editing === s.id ? (
+                  <div className="space-y-3">
+                    <input
+                      autoFocus
+                      className="input w-full"
+                      minLength={2}
+                      maxLength={60}
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          saveEdit(s);
+                        }
+                        if (e.key === 'Escape') cancelEdit();
+                      }}
+                    />
+
+                    <div className="flex gap-2">
+                      <button
+                        disabled={processing || editName.trim().length < 2}
+                        onClick={() => saveEdit(s)}
+                        className="flex-1 rounded-lg bg-flow-blue px-3 py-2 text-xs font-bold text-white transition hover:opacity-90 disabled:opacity-50"
+                      >
+                        Save
+                      </button>
+
+                      <button
+                        disabled={processing}
+                        onClick={cancelEdit}
+                        className="rounded-lg border border-navy/10 px-3 py-2 text-xs font-semibold text-navy/60 hover:bg-slate-50"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-flow-blue">
+                        <Stethoscope size={19} />
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words font-bold text-navy">
+                          {s.name}
+                        </p>
+                        <p className="mt-1 text-xs text-navy/40">
+                          Specialty #{s.id}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex gap-2 border-t border-navy/5 pt-3">
+                      <button
+                        disabled={processing}
+                        onClick={() => startEdit(s)}
+                        className="flex-1 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-bold text-flow-blue transition hover:bg-blue-100 disabled:opacity-50"
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        disabled={processing}
+                        onClick={() => del(s)}
+                        className="flex-1 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
+
 
 export default function AdminDashboard() {
   const location = useLocation();
