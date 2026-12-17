@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { pool } from '../config/db.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const r = Router();
 
@@ -327,5 +328,134 @@ r.get('/:id/slots', async (req, res, next) => {
     next(e);
   }
 });
+
+
+// Submit a verified patient review
+r.post('/:id/reviews', requireAuth('patient'), async (req, res, next) => {
+  const c = await pool.connect();
+
+  try {
+    const doctorId = z.coerce.number().int().positive().parse(req.params.id);
+
+    const { appointmentId, rating, comment } = z.object({
+      appointmentId: z.number().int().positive(),
+      rating: z.number().int().min(1).max(5),
+      comment: z.string().trim().min(5).max(1000)
+    }).parse(req.body);
+
+    await c.query('BEGIN');
+
+    // Verify that this is the patient's own completed appointment
+    const appointment = (
+      await c.query(
+        `SELECT a.id, a.patient_name, a.patient_user_id,
+                d.id AS doctor_id, d.user_id AS doctor_user_id,
+                cl.owner_user_id
+         FROM appointments a
+         JOIN doctors d ON d.id = a.doctor_id
+         JOIN clinics cl ON cl.id = d.clinic_id
+         WHERE a.id = $1
+           AND a.doctor_id = $2
+           AND a.patient_user_id = $3
+           AND a.status = 'completed'
+         FOR UPDATE OF a`,
+        [appointmentId, doctorId, req.user.id]
+      )
+    ).rows[0];
+
+    if (!appointment) {
+      await c.query('ROLLBACK');
+      return res.status(400).json({
+        ok: false,
+        error: 'You can only review a doctor after completing your appointment.'
+      });
+    }
+
+    // Save the review
+    const review = (
+      await c.query(
+        `INSERT INTO reviews
+         (doctor_id, patient_user_id, appointment_id,
+          patient_name, rating, comment, is_demo)
+         VALUES ($1, $2, $3, $4, $5, $6, false)
+         RETURNING id, patient_name, rating, comment, created_at`,
+        [
+          doctorId,
+          req.user.id,
+          appointmentId,
+          appointment.patient_name,
+          rating,
+          comment
+        ]
+      )
+    ).rows[0];
+
+    // Recalculate the doctor's average rating and review count
+    await c.query(
+      `UPDATE doctors
+       SET rating = (
+         SELECT COALESCE(ROUND(AVG(rating)::numeric, 1), 0)
+         FROM reviews
+         WHERE doctor_id = $1
+       ),
+       review_count = (
+         SELECT COUNT(*)::int
+         FROM reviews
+         WHERE doctor_id = $1
+       )
+       WHERE id = $1`,
+      [doctorId]
+    );
+
+    // Notify the doctor
+    if (appointment.doctor_user_id) {
+      await c.query(
+        `INSERT INTO notifications(user_id, message)
+         VALUES($1, $2)`,
+        [
+          appointment.doctor_user_id,
+          `New ${rating}-star review received from ${appointment.patient_name}.`
+        ]
+      );
+    }
+
+    // Notify the clinic owner
+    if (
+      appointment.owner_user_id &&
+      appointment.owner_user_id !== appointment.doctor_user_id
+    ) {
+      await c.query(
+        `INSERT INTO notifications(user_id, message)
+         VALUES($1, $2)`,
+        [
+          appointment.owner_user_id,
+          `A new ${rating}-star review was submitted for ${appointment.doctor_user_id ? 'your doctor' : 'a doctor'} by ${appointment.patient_name}.`
+        ]
+      );
+    }
+
+    await c.query('COMMIT');
+
+    res.status(201).json({
+      ok: true,
+      message: 'Review submitted successfully.',
+      data: review
+    });
+  } catch (e) {
+    await c.query('ROLLBACK').catch(() => {});
+
+    if (e.code === '23505') {
+      return res.status(409).json({
+        ok: false,
+        error: 'You have already reviewed this appointment.'
+      });
+    }
+
+    next(e);
+  } finally {
+    c.release();
+  }
+});
+
 
 export default r;
