@@ -169,8 +169,9 @@ r.get('/', async (req, res, next) => {
       const cityParam = p.length + 3;
 
       w += ` AND (
-        d.full_name ILIKE $${searchParam}
-        OR c.city ILIKE $${searchParam}
+         d.full_name ILIKE $${searchParam}
+         OR c.name ILIKE $${searchParam}
+         OR c.city ILIKE $${searchParam}
         OR EXISTS (
           SELECT 1
           FROM doctor_specialties x

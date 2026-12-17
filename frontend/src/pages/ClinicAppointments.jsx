@@ -452,7 +452,7 @@ export default function ClinicAppointments({ doctors = [], flash }) {
                   <Badge s={appointment.status} />
                 </div>
 
-                <div className="grid gap-3 border-t border-slate-100 bg-slate-50/60 p-5 sm:grid-cols-2 sm:p-6">
+                <div className="grid gap-3 border-t border-slate-100 bg-slate-50/60 p-5 sm:grid-cols-3 sm:p-6">
                   <div className="flex items-center gap-3">
                     <div className="rounded-xl bg-white p-2.5 text-blue-600 shadow-sm">
                       <Stethoscope size={18} />
@@ -480,6 +480,22 @@ export default function ClinicAppointments({ doctors = [], flash }) {
                       <p className="mt-0.5 text-sm font-bold text-navy">
                         {when(appointment.starts_at)}
                       </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                       <div className="rounded-xl bg-white p-2.5 text-blue-600 shadow-sm">
+                          <Clock3 size={18} />
+                       </div>
+
+                       <div>
+                          <p className="text-xs font-medium text-navy/40">
+                             Booked on
+                          </p>
+                          <p className="mt-0.5 text-sm font-bold text-navy">
+                              {appointment.created_at
+                              ? when(appointment.created_at)
+                              : 'Not available'}
+                          </p>
+                       </div>
                     </div>
                   </div>
                 </div>

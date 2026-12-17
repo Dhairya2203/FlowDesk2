@@ -109,7 +109,7 @@ export default function Landing() {
       <h1 className="min-h-[2.5em] text-4xl font-extrabold leading-tight tracking-tight sm:min-h-[1.25em] md:text-5xl lg:text-6xl">Find <Typewriter /></h1>
       <p className="mx-auto mt-4 max-w-xl text-lg text-navy/70">Search doctors by specialty and location, see open times, and book in a minute.</p>
       <form onSubmit={go} className="glass !bg-white/90 !border-white/90 shadow-[0_8px_30px_rgba(11,37,69,0.12)] mx-auto mt-8 flex max-w-3xl flex-col gap-2 rounded-3xl p-2 md:flex-row md:rounded-full">
-        <div className="flex flex-1 items-center gap-2 px-3"><Search size={18} /><input aria-label="Doctor or specialty" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Doctor name or specialty" className="w-full bg-transparent py-2 outline-none" /></div>
+        <div className="flex flex-1 items-center gap-2 px-3"><Search size={18} /><input aria-label="Doctor, clinic or specialty" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Doctor, clinic or specialty" className="w-full bg-transparent py-2 outline-none" /></div>
         <div className="flex flex-1 items-center gap-2 px-3 md:border-l md:border-navy/10"><MapPin size={18} /><input aria-label="Location" value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="City or area" className="w-full bg-transparent py-2 outline-none" /></div>
         <button className="btn-primary">Search doctors</button></form>
       <div className="mx-auto mt-4 flex max-w-3xl flex-wrap justify-center gap-2">{specs.slice(0, 6).map((s) => <Link key={s.id} to={`/search?specialty=${encodeURIComponent(s.name)}`} className="btn-ghost !py-1.5 text-sm">{s.name}</Link>)}</div>

@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   LocateFixed,
@@ -41,6 +41,7 @@ function getSavedSearchState() {
 export default function Search() {
   const [sp, setSp] = useSearchParams();
   const [savedSearch] = useState(getSavedSearchState);
+  const scrollRestored = useRef(false);
   const [list, setList] = useState(null);
   const [specs, setSpecs] = useState([]);
   const [err, setErr] = useState('');
@@ -75,15 +76,22 @@ export default function Search() {
   const [locationInput, setLocationInput] = useState(sp.get('location') || '');
 
     useEffect(() => {
-    if (!list || savedSearch.scrollY == null) return;
+  if (
+    !list ||
+    savedSearch.scrollY == null ||
+    scrollRestored.current
+  ) {
+    return;
+  }
 
-    window.scrollTo({
-      top: savedSearch.scrollY,
-      behavior: 'auto',
-    });
+  window.scrollTo({
+    top: savedSearch.scrollY,
+    behavior: 'auto',
+  });
 
-    sessionStorage.removeItem('flowdeskSearchReturn');
-  }, [list, savedSearch]);
+  scrollRestored.current = true;
+  sessionStorage.removeItem('flowdeskSearchReturn');
+}, [list, savedSearch]);
 
   useEffect(() => {
     api('/doctors/specialties').then(setSpecs).catch(() => {});
@@ -317,8 +325,9 @@ export default function Search() {
                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-navy/40"
               />
               <input
+                aria-label="Doctor, clinic or specialty"
                 className="input !pl-12"
-                placeholder="Doctor or specialty"
+                placeholder="Doctor, clinic or specialty"
                 value={queryInput}
                 onChange={(e) => setQueryInput(e.target.value)}
                 onBlur={() => set('q', queryInput)}

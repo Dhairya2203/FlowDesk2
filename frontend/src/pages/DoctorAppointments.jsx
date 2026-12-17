@@ -443,6 +443,19 @@ export default function DoctorAppointments() {
                         {formatDate(appointment.starts_at)}
                       </p>
                     </div>
+                    <div className="mt-3 flex items-center gap-3 rounded-xl bg-blue-50/70 p-3">
+  <Clock3 size={18} className="shrink-0 text-flow-blue" />
+  <div>
+    <p className="text-xs font-semibold uppercase tracking-wide text-navy/45">
+      Booked on
+    </p>
+    <p className="mt-1 text-sm font-semibold text-navy">
+      {appointment.created_at
+        ? formatDate(appointment.created_at)
+        : 'Not available'}
+    </p>
+  </div>
+</div>
                   </div>
 
                   <PatientHealthDetails appointment={appointment} />

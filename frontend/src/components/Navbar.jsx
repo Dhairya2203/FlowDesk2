@@ -12,6 +12,13 @@ import {
   UserRound,
   CalendarDays,
   Clock3,
+  Info,
+  Mail,
+  LifeBuoy,
+  ShieldCheck,
+  FileText,
+  UserPlus,
+  LockKeyhole,
   Users,
   Stethoscope,
   UserRoundCog
@@ -161,7 +168,20 @@ export default function Navbar() {
     ]
   };
 
-  const items = menuItems[user?.role || 'guest'] || menuItems.guest;
+  const footerItems = [
+  { label: 'About FlowDesk', path: '/info/about', icon: Info },
+  { label: 'Contact', path: '/info/contact', icon: Mail },
+  { label: 'Patient Support', path: '/info/support', icon: LifeBuoy },
+  { label: 'Clinic Registration', path: '/register-clinic', icon: UserPlus },
+  { label: 'Privacy Policy', path: '/info/privacy', icon: ShieldCheck },
+  { label: 'Terms & Conditions', path: '/info/terms', icon: FileText },
+  { label: 'Admin Login', path: '/admin-login', icon: LockKeyhole }
+];
+
+  const items = [
+  ...(menuItems[user?.role || 'guest'] || menuItems.guest),
+  ...footerItems
+];
 
   return (
     <>
@@ -486,7 +506,7 @@ export default function Navbar() {
               })}
             </div>
           </div>
-
+ 
           {user && (
             <div className="border-t border-slate-100 p-4">
               <button

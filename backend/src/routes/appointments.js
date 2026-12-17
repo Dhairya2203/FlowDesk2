@@ -98,6 +98,28 @@ if (doctorAccount?.user_id) {
   );
 }
 
+// Notify the clinic owner
+const clinicAccount = (
+  await c.query(
+    `SELECT c.owner_user_id
+     FROM clinics c
+     JOIN doctors d ON d.clinic_id = c.id
+     WHERE d.id = $1`,
+    [slot.doctor_id]
+  )
+).rows[0];
+
+if (clinicAccount?.owner_user_id) {
+  await c.query(
+    `INSERT INTO notifications(user_id, message)
+     VALUES($1, $2)`,
+    [
+      clinicAccount.owner_user_id,
+      `New appointment request #${a.id} from ${b.patientName}.`
+    ]
+  );
+}
+
 await c.query('COMMIT');
 
     res.status(201).json({ ok: true, data: a });
