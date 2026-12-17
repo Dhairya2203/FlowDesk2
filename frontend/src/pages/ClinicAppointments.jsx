@@ -467,6 +467,35 @@ export default function ClinicAppointments({ doctors = [], flash }) {
                       </p>
                     </div>
                   </div>
+                  {appointment.review_id && (
+  <div className="border-t border-amber-100 bg-amber-50/50 px-5 py-4 sm:px-6">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <p className="text-sm font-bold text-navy">
+          Patient Review
+        </p>
+        <p className="mt-1 text-xs text-navy/50">
+          Review for {appointment.doctor || 'the doctor'}
+        </p>
+      </div>
+
+      <span className="text-sm font-bold text-amber-500">
+        {'★'.repeat(Number(appointment.review_rating || 0))}
+        {'☆'.repeat(5 - Number(appointment.review_rating || 0))}
+      </span>
+    </div>
+
+    <p className="mt-2 text-sm leading-relaxed text-navy/75">
+      {appointment.review_comment}
+    </p>
+
+    {appointment.review_created_at && (
+      <p className="mt-2 text-xs text-navy/40">
+        Reviewed on {when(appointment.review_created_at)}
+      </p>
+    )}
+  </div>
+)}
 
                   <div className="flex items-center gap-3">
                     <div className="rounded-xl bg-white p-2.5 text-blue-600 shadow-sm">
