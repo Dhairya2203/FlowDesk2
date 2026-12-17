@@ -40,7 +40,8 @@ const AUTH_POPUPS = new Set([
   '/register',
   '/clinic-login',
   '/doctor-login',
-  '/register-clinic'
+  '/register-clinic',
+  '/admin-login'
 ]);
 
 export default function Navbar() {
@@ -52,9 +53,15 @@ export default function Navbar() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+
   useEffect(() => {
-     setMenuOpen(false);
-     setNotificationsOpen(false);
+    if (AUTH_POPUPS.has(loc.pathname)) {
+      setNotificationsOpen(false);
+      return;
+    }
+
+    setMenuOpen(false);
+    setNotificationsOpen(false);
   }, [loc.pathname]);
 
   useEffect(() => {
@@ -145,16 +152,16 @@ export default function Navbar() {
       { label: 'Register clinic', path: '/register-clinic', icon: Building2 }
     ],
     patient: [
-       { label: 'My appointments', path: '/dashboard', icon: CalendarIcon },
-       { label: 'Find doctors', path: '/search', icon: Search },
-       { label: 'My Profile', path: '/patient/profile', icon: UserRoundCog }
+      { label: 'My appointments', path: '/dashboard', icon: CalendarIcon },
+      { label: 'Find doctors', path: '/search', icon: Search },
+      { label: 'My Profile', path: '/patient/profile', icon: UserRoundCog }
     ],
     clinic: [
-       { label: 'Overview', path: '/clinic', icon: LayoutDashboard },
-       { label: 'Appointments', path: '/clinic/appointments', icon: CalendarDays },
-       { label: 'Doctors', path: '/clinic/doctors', icon: Stethoscope },
-       { label: 'Availability', path: '/clinic/availability', icon: Clock3 },
-       { label: 'Clinic Profile', path: '/clinic/profile', icon: Building2 }
+      { label: 'Overview', path: '/clinic', icon: LayoutDashboard },
+      { label: 'Appointments', path: '/clinic/appointments', icon: CalendarDays },
+      { label: 'Doctors', path: '/clinic/doctors', icon: Stethoscope },
+      { label: 'Availability', path: '/clinic/availability', icon: Clock3 },
+      { label: 'Clinic Profile', path: '/clinic/profile', icon: Building2 }
     ],
     doctor: [
       { label: 'Overview', path: '/doctor', icon: LayoutDashboard },
@@ -169,26 +176,30 @@ export default function Navbar() {
   };
 
   const footerItems = [
-  { label: 'About FlowDesk', path: '/info/about', icon: Info },
-  { label: 'Contact', path: '/info/contact', icon: Mail },
-  { label: 'Patient Support', path: '/info/support', icon: LifeBuoy },
-  { label: 'Clinic Registration', path: '/register-clinic', icon: UserPlus },
-  { label: 'Privacy Policy', path: '/info/privacy', icon: ShieldCheck },
-  { label: 'Terms & Conditions', path: '/info/terms', icon: FileText },
-  { label: 'Admin Login', path: '/admin-login', icon: LockKeyhole }
-];
+    { label: 'About FlowDesk', path: '/info/about', icon: Info },
+    { label: 'Contact', path: '/info/contact', icon: Mail },
+    { label: 'Patient Support', path: '/info/support', icon: LifeBuoy },
+    { label: 'Clinic Registration', path: '/register-clinic', icon: UserPlus },
+    { label: 'Privacy Policy', path: '/info/privacy', icon: ShieldCheck },
+    { label: 'Terms & Conditions', path: '/info/terms', icon: FileText },
+    { label: 'Admin Login', path: '/admin-login', icon: LockKeyhole }
+  ];
+
+  const role = user?.role || 'guest';
 
   const items = [
-  ...(menuItems[user?.role || 'guest'] || menuItems.guest),
-  ...footerItems
-];
+    ...(menuItems[role] || menuItems.guest),
+    ...footerItems.filter(
+      (item) =>
+        !(role === 'guest' && item.path === '/register-clinic')
+    )
+  ];
 
   return (
     <>
       <header className="sticky top-0 z-[1000] h-0">
         <div className="px-3 pt-3">
           <nav className="glass mx-auto flex max-w-7xl items-center justify-between rounded-full px-4 py-2.5 sm:px-5">
-
             <Link
               to="/"
               aria-label="Home"
@@ -398,7 +409,6 @@ export default function Navbar() {
         </div>
       )}
 
-      {/* Sidebar remains mounted so its closing animation can finish */}
       <div
         className={`fixed inset-0 z-[1200] ${
           menuOpen ? 'pointer-events-auto' : 'pointer-events-none'
@@ -460,53 +470,55 @@ export default function Navbar() {
 
             <div className="space-y-1">
               {items.map((item) => {
-  const Icon = item.icon;
+                const Icon = item.icon;
 
-  const isCurrent =
-    displayLocation.pathname === item.path ||
-    (item.path === '/search' &&
-      displayLocation.pathname.startsWith('/doctors/'));
+                const isCurrent =
+                  displayLocation.pathname === item.path ||
+                  (item.path === '/search' &&
+                    displayLocation.pathname.startsWith('/doctors/'));
 
-  return (
+                return (
                   <NavLink
-  key={item.path}
-  to={item.path}
-  end
-  state={
-    item.path.startsWith('/login') ||
-    item.path.startsWith('/clinic-login') ||
-    item.path.startsWith('/register-clinic')
-      ? { bg: loc }
-      : undefined
-  }
-  onClick={() => setMenuOpen(false)}
-  tabIndex={menuOpen ? 0 : -1}
-  className={({ isActive }) =>
-  `relative flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-all duration-200 ${
-    isActive || isCurrent
-      ? 'bg-sky-100 text-sky-800 shadow-sm'
-      : 'text-slate-700 hover:bg-sky-50 hover:text-sky-800'
-  }`
-}
->
-  {() => (
-    <>
-      {isCurrent && (
-        <span className="absolute left-0 top-2 bottom-2 w-1 rounded-full bg-blue-600" />
-      )}
-      <Icon size={19} />
-      {item.label}
-      {isCurrent && (
-        <span className="ml-auto h-2 w-2 rounded-full bg-blue-600" />
-      )}
-    </>
-  )}
-</NavLink>
+                    key={item.path}
+                    to={item.path}
+                    end
+                    state={
+                      AUTH_POPUPS.has(item.path)
+                        ? { bg: loc }
+                        : undefined
+                    }
+                    onClick={() => {
+                      if (!AUTH_POPUPS.has(item.path)) {
+                        setMenuOpen(false);
+                      }
+                    }}
+                    tabIndex={menuOpen ? 0 : -1}
+                    className={({ isActive }) =>
+                      `relative flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-all duration-200 ${
+                        isActive || isCurrent
+                          ? 'bg-sky-100 text-sky-800 shadow-sm'
+                          : 'text-slate-700 hover:bg-sky-50 hover:text-sky-800'
+                      }`
+                    }
+                  >
+                    {() => (
+                      <>
+                        {isCurrent && (
+                          <span className="absolute left-0 top-2 bottom-2 w-1 rounded-full bg-blue-600" />
+                        )}
+                        <Icon size={19} />
+                        {item.label}
+                        {isCurrent && (
+                          <span className="ml-auto h-2 w-2 rounded-full bg-blue-600" />
+                        )}
+                      </>
+                    )}
+                  </NavLink>
                 );
               })}
             </div>
           </div>
- 
+
           {user && (
             <div className="border-t border-slate-100 p-4">
               <button
