@@ -14,12 +14,11 @@ import {
   XCircle,
   CheckCircle2,
   AlertCircle,
-  ArrowRight,
   LoaderCircle
 } from 'lucide-react';
 
 import { api } from '../api.js';
-import { Badge, Modal, Empty, when } from '../components/ui.jsx';
+import { Badge, Modal, when } from '../components/ui.jsx';
 
 const statuses = [
   'all',
@@ -452,6 +451,7 @@ export default function ClinicAppointments({ doctors = [], flash }) {
                   <Badge s={appointment.status} />
                 </div>
 
+                {/* Appointment details */}
                 <div className="grid gap-3 border-t border-slate-100 bg-slate-50/60 p-5 sm:grid-cols-3 sm:p-6">
                   <div className="flex items-center gap-3">
                     <div className="rounded-xl bg-white p-2.5 text-blue-600 shadow-sm">
@@ -467,35 +467,6 @@ export default function ClinicAppointments({ doctors = [], flash }) {
                       </p>
                     </div>
                   </div>
-                  {appointment.review_id && (
-  <div className="border-t border-amber-100 bg-amber-50/50 px-5 py-4 sm:px-6">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <p className="text-sm font-bold text-navy">
-          Patient Review
-        </p>
-        <p className="mt-1 text-xs text-navy/50">
-          Review for {appointment.doctor || 'the doctor'}
-        </p>
-      </div>
-
-      <span className="text-sm font-bold text-amber-500">
-        {'★'.repeat(Number(appointment.review_rating || 0))}
-        {'☆'.repeat(5 - Number(appointment.review_rating || 0))}
-      </span>
-    </div>
-
-    <p className="mt-2 text-sm leading-relaxed text-navy/75">
-      {appointment.review_comment}
-    </p>
-
-    {appointment.review_created_at && (
-      <p className="mt-2 text-xs text-navy/40">
-        Reviewed on {when(appointment.review_created_at)}
-      </p>
-    )}
-  </div>
-)}
 
                   <div className="flex items-center gap-3">
                     <div className="rounded-xl bg-white p-2.5 text-blue-600 shadow-sm">
@@ -510,25 +481,58 @@ export default function ClinicAppointments({ doctors = [], flash }) {
                         {when(appointment.starts_at)}
                       </p>
                     </div>
-                    <div className="flex items-center gap-3">
-                       <div className="rounded-xl bg-white p-2.5 text-blue-600 shadow-sm">
-                          <Clock3 size={18} />
-                       </div>
+                  </div>
 
-                       <div>
-                          <p className="text-xs font-medium text-navy/40">
-                             Booked on
-                          </p>
-                          <p className="mt-0.5 text-sm font-bold text-navy">
-                              {appointment.created_at
-                              ? when(appointment.created_at)
-                              : 'Not available'}
-                          </p>
-                       </div>
+                  <div className="flex items-center gap-3">
+                    <div className="rounded-xl bg-white p-2.5 text-blue-600 shadow-sm">
+                      <Clock3 size={18} />
+                    </div>
+
+                    <div>
+                      <p className="text-xs font-medium text-navy/40">
+                        Booked on
+                      </p>
+                      <p className="mt-0.5 text-sm font-bold text-navy">
+                        {appointment.created_at
+                          ? when(appointment.created_at)
+                          : 'Not available'}
+                      </p>
                     </div>
                   </div>
                 </div>
 
+                {/* Patient review */}
+                {appointment.review_id && (
+                  <div className="border-t border-amber-100 bg-amber-50/50 px-5 py-4 sm:px-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-navy">
+                          Patient Review
+                        </p>
+                        <p className="mt-1 text-xs text-navy/50">
+                          Review for {appointment.doctor || 'the doctor'}
+                        </p>
+                      </div>
+
+                      <span className="text-sm font-bold text-amber-500">
+                        {'★'.repeat(Number(appointment.review_rating || 0))}
+                        {'☆'.repeat(5 - Number(appointment.review_rating || 0))}
+                      </span>
+                    </div>
+
+                    <p className="mt-2 text-sm leading-relaxed text-navy/75">
+                      {appointment.review_comment}
+                    </p>
+
+                    {appointment.review_created_at && (
+                      <p className="mt-2 text-xs text-navy/40">
+                        Reviewed on {when(appointment.review_created_at)}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Appointment actions */}
                 {['pending', 'confirmed'].includes(appointment.status) && (
                   <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 p-4 sm:px-6">
                     {appointment.status === 'pending' && (
