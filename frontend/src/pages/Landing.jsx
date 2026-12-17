@@ -100,7 +100,10 @@ function Showcase({ doctors }) {
 export default function Landing() {
   const nav = useNavigate(); const [q, setQ] = useState(''); const [loc, setLoc] = useState('');
   const [doctors, setDoctors] = useState([]); const [specs, setSpecs] = useState([]); const [book, setBook] = useState(null);
-  useEffect(() => { api('/doctors').then(setDoctors).catch(() => {}); api('/doctors/specialties').then(setSpecs).catch(() => {}); }, []);
+  useEffect(() => {
+  api('/doctors/featured').then(setDoctors).catch(() => {});
+  api('/doctors/specialties').then(setSpecs).catch(() => {});
+}, []);
   const go = (e) => { e?.preventDefault(); nav(`/search?${new URLSearchParams({ ...(q && { q }), ...(loc && { location: loc }) })}`); };
   const clinics = [...new Map(doctors.map((d) => [d.clinic_id, d])).values()];
   const top = [...doctors].sort((a, b) => b.rating - a.rating).slice(0, 3);

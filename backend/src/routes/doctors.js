@@ -125,6 +125,24 @@ r.get('/specialties', async (_q, res) =>
   })
 );
 
+// Lightweight doctor list for the landing page
+r.get('/featured', async (_q, res, next) => {
+  try {
+    const rows = (
+      await pool.query(
+        `${SELECT}
+         GROUP BY d.id, c.id
+         ORDER BY d.rating DESC, d.id
+         LIMIT 6`
+      )
+    ).rows;
+
+    res.json({ ok: true, data: rows });
+  } catch (e) {
+    next(e);
+  }
+});
+
 r.get('/', async (req, res, next) => {
   try {
     const q = z.object({
