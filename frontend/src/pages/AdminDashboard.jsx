@@ -1695,8 +1695,9 @@ function Appts() {
 
 
 
+
 function Specialties({ flash }) {
-  const [rows, load] = useList('/doctors/specialties');
+  const [rows, load] = useList('/admin/specialties');
   const [name, setName] = useState('');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null);
@@ -1707,9 +1708,20 @@ function Specialties({ flash }) {
     s.name.toLowerCase().includes(search.toLowerCase())
   );
 
+  const totalDoctors = rows?.reduce(
+    (sum, s) => sum + Number(s.doctor_count || 0), 0
+  ) ?? 0;
+
+  const usedSpecialties = rows?.filter(
+    (s) => Number(s.doctor_count) > 0
+  ).length ?? 0;
+
+  const unusedSpecialties = rows?.filter(
+    (s) => Number(s.doctor_count) === 0
+  ).length ?? 0;
+
   const add = async (e) => {
     e.preventDefault();
-
     const cleanName = name.trim();
 
     if (cleanName.length < 2) {
@@ -1719,7 +1731,6 @@ function Specialties({ flash }) {
 
     try {
       setProcessing(true);
-
       await api('/admin/specialties', {
         method: 'POST',
         body: { name: cleanName }
@@ -1755,7 +1766,6 @@ function Specialties({ flash }) {
 
     try {
       setProcessing(true);
-
       await api(`/admin/specialties/${s.id}`, {
         method: 'PUT',
         body: { name: cleanName }
@@ -1772,13 +1782,19 @@ function Specialties({ flash }) {
   };
 
   const del = async (s) => {
-    if (!confirm(
-      `Delete "${s.name}"? Doctors currently using this specialty may lose this tag.`
-    )) return;
+    if (Number(s.doctor_count) > 0) {
+      flash(
+        `Cannot delete ${s.name}: ${s.doctor_count} doctor(s) are using it.`
+      );
+      return;
+    }
+
+    if (!confirm(`Delete "${s.name}"? This action cannot be undone.`)) {
+      return;
+    }
 
     try {
       setProcessing(true);
-
       await api(`/admin/specialties/${s.id}`, {
         method: 'DELETE'
       });
@@ -1803,12 +1819,12 @@ function Specialties({ flash }) {
             </div>
 
             <h2 className="text-2xl font-extrabold text-navy">
-              Specialty Management
+              Specialty Directory
             </h2>
 
             <p className="mt-2 max-w-xl text-sm leading-6 text-navy/60">
-              Manage medical specialties available to clinics and doctors
-              across FlowDesk.
+              Monitor specialty usage across doctors and clinics, and manage
+              the platform's medical specialty directory.
             </p>
           </div>
 
@@ -1824,59 +1840,65 @@ function Specialties({ flash }) {
         </div>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-navy/10 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-navy/50">
-            Total Specialties
-          </p>
-          <p className="mt-2 text-3xl font-extrabold text-navy">
-            {rows?.length ?? '–'}
-          </p>
-          <p className="mt-1 text-xs text-navy/40">
-            Available on the platform
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-navy/50">
-            Search Results
-          </p>
-          <p className="mt-2 text-3xl font-extrabold text-flow-blue">
-            {filteredRows?.length ?? '–'}
-          </p>
-          <p className="mt-1 text-xs text-navy/40">
-            Matching specialties
-          </p>
-        </div>
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          {
+            label: 'Total Specialties',
+            value: rows?.length,
+            color: 'text-navy'
+          },
+          {
+            label: 'Doctors Using Specialties',
+            value: totalDoctors,
+            color: 'text-flow-blue'
+          },
+          {
+            label: 'Specialties In Use',
+            value: usedSpecialties,
+            color: 'text-emerald-600'
+          },
+          {
+            label: 'Unused Specialties',
+            value: unusedSpecialties,
+            color: 'text-amber-600'
+          }
+        ].map((item) => (
+          <div
+            key={item.label}
+            className="rounded-2xl border border-navy/10 bg-white p-5 shadow-sm"
+          >
+            <p className="text-sm font-medium text-navy/50">
+              {item.label}
+            </p>
+            <p className={`mt-2 text-3xl font-extrabold ${item.color}`}>
+              {rows === null ? '–' : item.value}
+            </p>
+          </div>
+        ))}
       </section>
 
       <section className="rounded-3xl border border-navy/10 bg-white p-5 shadow-sm sm:p-6">
-        <div className="mb-5">
-          <h3 className="text-lg font-extrabold text-navy">
-            Add a Specialty
-          </h3>
-          <p className="mt-1 text-sm text-navy/50">
-            Add a new specialty to the platform's directory.
-          </p>
-        </div>
+        <h3 className="text-lg font-extrabold text-navy">
+          Add a Specialty
+        </h3>
+        <p className="mt-1 text-sm text-navy/50">
+          Add a new option to the platform's specialty directory.
+        </p>
 
-        <form
-          onSubmit={add}
-          className="flex flex-col gap-3 sm:flex-row"
-        >
+        <form onSubmit={add} className="mt-5 flex flex-col gap-3 sm:flex-row">
           <input
             required
             minLength={2}
             maxLength={60}
             className="input flex-1"
-            placeholder="e.g. Dermatology, Cardiology, Neurology"
+            placeholder="e.g. Cardiology"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
 
           <button
             disabled={processing || name.trim().length < 2}
-            className="btn-primary whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-primary whitespace-nowrap disabled:opacity-50"
           >
             {processing ? 'Please wait...' : '+ Add Specialty'}
           </button>
@@ -1887,15 +1909,15 @@ function Specialties({ flash }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-lg font-extrabold text-navy">
-              Specialty Directory
+              Specialty Usage
             </h3>
             <p className="mt-1 text-sm text-navy/50">
-              Edit or remove existing specialties.
+              See how many doctors and clinics use each specialty.
             </p>
           </div>
 
           <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-flow-blue">
-            {rows?.length ?? 0} specialties
+            {filteredRows?.length ?? 0} results
           </span>
         </div>
 
@@ -1904,12 +1926,9 @@ function Specialties({ flash }) {
         </div>
 
         {rows === null ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div
-                key={i}
-                className="h-20 animate-pulse rounded-2xl bg-slate-100"
-              />
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-24 animate-pulse rounded-2xl bg-slate-100" />
             ))}
           </div>
         ) : !filteredRows.length ? (
@@ -1919,92 +1938,124 @@ function Specialties({ flash }) {
               : 'No specialties have been added yet.'}
           </Empty>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredRows.map((s) => (
-              <div
-                key={s.id}
-                className="rounded-2xl border border-navy/10 bg-white p-4 transition hover:border-blue-200 hover:shadow-sm"
-              >
-                {editing === s.id ? (
-                  <div className="space-y-3">
-                    <input
-                      autoFocus
-                      className="input w-full"
-                      minLength={2}
-                      maxLength={60}
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          saveEdit(s);
-                        }
-                        if (e.key === 'Escape') cancelEdit();
-                      }}
-                    />
+          <div className="mt-5 overflow-x-auto">
+            <table className="w-full min-w-[650px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-navy/10 text-xs uppercase tracking-wide text-navy/45">
+                  <th className="px-3 py-3">Specialty</th>
+                  <th className="px-3 py-3">Doctors</th>
+                  <th className="px-3 py-3">Clinics</th>
+                  <th className="px-3 py-3">Usage</th>
+                  <th className="px-3 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
 
-                    <div className="flex gap-2">
-                      <button
-                        disabled={processing || editName.trim().length < 2}
-                        onClick={() => saveEdit(s)}
-                        className="flex-1 rounded-lg bg-flow-blue px-3 py-2 text-xs font-bold text-white transition hover:opacity-90 disabled:opacity-50"
-                      >
-                        Save
-                      </button>
+              <tbody>
+                {filteredRows.map((s) => {
+                  const doctorCount = Number(s.doctor_count || 0);
+                  const clinicCount = Number(s.clinic_count || 0);
+                  const inUse = doctorCount > 0;
 
-                      <button
-                        disabled={processing}
-                        onClick={cancelEdit}
-                        className="rounded-lg border border-navy/10 px-3 py-2 text-xs font-semibold text-navy/60 hover:bg-slate-50"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-flow-blue">
-                        <Stethoscope size={19} />
-                      </div>
+                  return (
+                    <tr key={s.id} className="border-b border-navy/5 hover:bg-slate-50/70">
+                      <td className="px-3 py-4">
+                        {editing === s.id ? (
+                          <input
+                            autoFocus
+                            className="input w-56"
+                            minLength={2}
+                            maxLength={60}
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                saveEdit(s);
+                              }
+                              if (e.key === 'Escape') cancelEdit();
+                            }}
+                          />
+                        ) : (
+                          <>
+                            <p className="font-bold text-navy">{s.name}</p>
+                            <p className="mt-1 text-xs text-navy/40">
+                              Specialty #{s.id}
+                            </p>
+                          </>
+                        )}
+                      </td>
 
-                      <div className="min-w-0 flex-1">
-                        <p className="break-words font-bold text-navy">
-                          {s.name}
-                        </p>
-                        <p className="mt-1 text-xs text-navy/40">
-                          Specialty #{s.id}
-                        </p>
-                      </div>
-                    </div>
+                      <td className="px-3 py-4 font-semibold text-navy">
+                        {doctorCount}
+                      </td>
 
-                    <div className="mt-4 flex gap-2 border-t border-navy/5 pt-3">
-                      <button
-                        disabled={processing}
-                        onClick={() => startEdit(s)}
-                        className="flex-1 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-bold text-flow-blue transition hover:bg-blue-100 disabled:opacity-50"
-                      >
-                        Edit
-                      </button>
+                      <td className="px-3 py-4 font-semibold text-navy">
+                        {clinicCount}
+                      </td>
 
-                      <button
-                        disabled={processing}
-                        onClick={() => del(s)}
-                        className="flex-1 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            ))}
+                      <td className="px-3 py-4">
+                        <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${
+                          inUse
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-amber-50 text-amber-700'
+                        }`}>
+                          {inUse ? 'In use' : 'Unused'}
+                        </span>
+                      </td>
+
+                      <td className="px-3 py-4">
+                        <div className="flex justify-end gap-2">
+                          {editing === s.id ? (
+                            <>
+                              <button
+                                disabled={processing || editName.trim().length < 2}
+                                onClick={() => saveEdit(s)}
+                                className="rounded-lg bg-flow-blue px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+                              >
+                                Save
+                              </button>
+                              <button
+                                disabled={processing}
+                                onClick={cancelEdit}
+                                className="rounded-lg border border-navy/10 px-3 py-2 text-xs font-semibold text-navy/60"
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                disabled={processing}
+                                onClick={() => startEdit(s)}
+                                className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-bold text-flow-blue hover:bg-blue-100 disabled:opacity-50"
+                              >
+                                Edit
+                              </button>
+
+                              <button
+                                disabled={processing || inUse}
+                                title={inUse ? 'This specialty is assigned to doctors' : 'Delete specialty'}
+                                onClick={() => del(s)}
+                                className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                Delete
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </section>
     </div>
   );
 }
+
 
 
 export default function AdminDashboard() {
