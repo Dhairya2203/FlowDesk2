@@ -81,9 +81,99 @@ r.get('/appointments', async (req, res) => {
     WHERE true${w} ORDER BY s.starts_at DESC LIMIT 200`, p)).rows });
 });
 
+
 // Specialties
-const name = z.object({ name: z.string().min(2).max(60) });
-r.post('/specialties', async (req, res, next) => { try { const b = name.parse(req.body); res.status(201).json({ ok: true, data: (await pool.query('INSERT INTO specialties(name) VALUES($1) RETURNING *', [b.name])).rows[0] }); } catch (e) { next(e); } });
-r.put('/specialties/:id', async (req, res, next) => { try { const b = name.parse(req.body); await pool.query('UPDATE specialties SET name=$2 WHERE id=$1', [id(req), b.name]); res.json({ ok: true }); } catch (e) { next(e); } });
-r.delete('/specialties/:id', async (req, res) => { await pool.query('DELETE FROM specialties WHERE id=$1', [id(req)]); res.json({ ok: true }); });
+const name = z.object({
+  name: z.string().trim().min(2).max(60)
+});
+
+// List specialties with actual usage counts
+r.get('/specialties', async (_req, res) => {
+  const { rows } = await pool.query(`
+    SELECT
+      s.id,
+      s.name,
+      COUNT(DISTINCT d.id)::int AS doctor_count,
+      COUNT(DISTINCT c.id)::int AS clinic_count
+    FROM specialties s
+    LEFT JOIN doctor_specialties ds ON ds.specialty_id = s.id
+    LEFT JOIN doctors d ON d.id = ds.doctor_id
+    LEFT JOIN clinics c ON c.id = d.clinic_id
+    GROUP BY s.id, s.name
+    ORDER BY s.name
+  `);
+
+  res.json({ ok: true, data: rows });
+});
+
+// Add specialty
+r.post('/specialties', async (req, res, next) => {
+  try {
+    const b = name.parse(req.body);
+
+    const { rows } = await pool.query(
+      'INSERT INTO specialties(name) VALUES($1) RETURNING *',
+      [b.name]
+    );
+
+    res.status(201).json({ ok: true, data: rows[0] });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Rename specialty
+r.put('/specialties/:id', async (req, res, next) => {
+  try {
+    const b = name.parse(req.body);
+
+    const { rows } = await pool.query(
+      'UPDATE specialties SET name=$2 WHERE id=$1 RETURNING *',
+      [id(req), b.name]
+    );
+
+    if (!rows[0]) {
+      return res.status(404).json({
+        ok: false,
+        error: 'Specialty not found'
+      });
+    }
+
+    res.json({ ok: true, data: rows[0] });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Delete only specialties not assigned to any doctor
+r.delete('/specialties/:id', async (req, res) => {
+  const specialtyId = id(req);
+
+  const usage = await pool.query(
+    'SELECT COUNT(*)::int AS total FROM doctor_specialties WHERE specialty_id=$1',
+    [specialtyId]
+  );
+
+  if (usage.rows[0].total > 0) {
+    return res.status(409).json({
+      ok: false,
+      error: 'This specialty is assigned to doctors. Reassign those doctors before deleting it.'
+    });
+  }
+
+  const result = await pool.query(
+    'DELETE FROM specialties WHERE id=$1 RETURNING id',
+    [specialtyId]
+  );
+
+  if (!result.rows[0]) {
+    return res.status(404).json({
+      ok: false,
+      error: 'Specialty not found'
+    });
+  }
+
+  res.json({ ok: true });
+});
+
 export default r;
