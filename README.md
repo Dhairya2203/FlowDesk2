@@ -2,6 +2,12 @@
 
 **A healthcare discovery and clinic workflow platform** built as a collaborative hackathon project by **Fab4**.
 
+## Live demo
+
+**Try FlowDesk:** [https://flowdesk-blond-beta.vercel.app/](https://flowdesk-blond-beta.vercel.app/)
+
+The application is deployed on **Vercel**, with **Neon PostgreSQL** providing the hosted database used by the deployed application.
+
 FlowDesk brings doctor discovery, appointment booking, and clinic operations together in one web application. It includes separate experiences for patients, doctors, clinics, and administrators.
 
 > **Project notice:** FlowDesk is an educational/demo project. All doctors, clinics, and reviews shown as demo data are fictional. Do not use it to make medical decisions or enter real patient information. The project has not been reviewed for healthcare-regulatory compliance.
@@ -26,8 +32,8 @@ FlowDesk brings doctor discovery, appointment booking, and clinic operations tog
 | Database | PostgreSQL |
 | Maps | Leaflet, OpenStreetMap |
 | AI integration | Google Gemini API (optional) |
-| Deployment | Vercel |
-| Database hosting | Neon (PostgreSQL) |
+| Application hosting and deployment | Vercel |
+| Hosted production database | Neon (PostgreSQL) |
 
 ## Run locally
 
@@ -107,7 +113,7 @@ The first admin account is created by the seed script using environment variable
 
 ## Deployment
 
-FlowDesk can be deployed using Vercel with a PostgreSQL database hosted on Neon.
+The live FlowDesk application is deployed on Vercel at [flowdesk-blond-beta.vercel.app](https://flowdesk-blond-beta.vercel.app/). Its hosted PostgreSQL database is provided by Neon. Vercel serves the deployed application, while Neon hosts the database that stores application data. The same setup can be reproduced for another deployment:
 
 1. Create a Neon PostgreSQL database and copy its connection string.
 2. Configure the backend environment locally with the Neon `DATABASE_URL` and the required secrets.
